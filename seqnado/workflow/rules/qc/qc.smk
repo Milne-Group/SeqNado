@@ -82,7 +82,7 @@ rule qualimap_bamqc:
     message: "Running Qualimap BAMQC for sample {wildcards.sample}",
     shell:
         """
-        qualimap --java-mem-size={resources.mem} bamqc \
+        qualimap --java-mem-size={resources.mem_mb}M bamqc \
         {params.options} \
         -nt {threads} \
         -bam {input.bam} \
@@ -110,7 +110,7 @@ rule qualimap_rnaseq:
     message: "Running Qualimap RNA-seq for sample {wildcards.sample}",
     shell:
         """
-        qualimap --java-mem-size={resources.mem} rnaseq \
+        qualimap --java-mem-size={resources.mem_mb}M rnaseq \
         {params.options} \
         -bam {input.bam} \
         -gtf {params.annotation} \
