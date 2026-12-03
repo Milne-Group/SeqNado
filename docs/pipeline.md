@@ -67,7 +67,7 @@ retries: 3
 default-resources: 
     slurm_partition: "SOME_PARTITION_NAME"
     runtime: "1h"
-    mem: "3G"
+    mem: "3GB"
 ```
 
 See the [Snakemake documentation](https://snakemake.readthedocs.io/en/stable/executing/cli.html#executing-profiles) for more details on how to customise profiles.

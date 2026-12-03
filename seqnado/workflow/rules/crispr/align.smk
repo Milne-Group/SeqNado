@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 from seqnado.workflow.helpers.common import (
     define_time_requested,
     define_memory_requested,
@@ -10,6 +11,7 @@ rule align_crispr_paired:
         fq1=lambda wildcards: get_alignment_input(wildcards, OUTPUT_DIR, CONFIG, paired=True)["fq1"],
         fq2=lambda wildcards: get_alignment_input(wildcards, OUTPUT_DIR, CONFIG, paired=True)["fq2"],
     params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
         index=CONFIG.genome.index.prefix,
         options=str(CONFIG.third_party_tools.bowtie2.align.command_line_arguments),
     output:
@@ -17,7 +19,7 @@ rule align_crispr_paired:
         bam=OUTPUT_DIR + "/aligned/{sample}.bam",
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
     threads: CONFIG.third_party_tools.bowtie2.align.threads
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/align/{sample}.log",
@@ -26,7 +28,7 @@ rule align_crispr_paired:
     shell: """
     bowtie2 -p {threads} -x {params.index} -1 {input.fq1} -2 {input.fq2} {params.options} 2> {log} |
     samtools view -bS - > {output.bam_unsorted} &&
-    samtools sort -@ {threads} {output.bam_unsorted} -o {output.bam}
+    samtools sort -@ {threads} {params.sort_options} {output.bam_unsorted} -o {output.bam}
     """
 
 
@@ -34,6 +36,7 @@ rule align_crispr_single:
     input:
         fq=lambda wildcards: get_alignment_input(wildcards, OUTPUT_DIR, CONFIG, paired=False),
     params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
         index=CONFIG.genome.index.prefix,
         options=str(CONFIG.third_party_tools.bowtie2.align.command_line_arguments),
     output:
@@ -41,7 +44,7 @@ rule align_crispr_single:
         bam=OUTPUT_DIR + "/aligned/{sample}.bam",
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
     threads: CONFIG.third_party_tools.bowtie2.align.threads
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/align/{sample}.log",
@@ -50,7 +53,7 @@ rule align_crispr_single:
     shell: """
     bowtie2 -p {threads} -x {params.index} -U {input.fq} {params.options} 2> {log} |
     samtools view -bS - > {output.bam_unsorted} &&
-    samtools sort -@ {threads} {output.bam_unsorted} -o {output.bam}
+    samtools sort -@ {threads} {params.sort_options} {output.bam_unsorted} -o {output.bam}
     """
 
 

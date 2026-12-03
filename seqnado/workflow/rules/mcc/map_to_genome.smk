@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 
 
 
@@ -56,11 +57,12 @@ rule align_unmapped_reads_to_genome:
         bam=temp(OUTPUT_DIR + "/aligned/unmapped_to_genome/{sample}.bam"),
         bai=temp(OUTPUT_DIR + "/aligned/unmapped_to_genome/{sample}.bam.bai"),
     params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
         index=CONFIG.genome.index.prefix,
         options=str(CONFIG.third_party_tools.bowtie2.align.command_line_arguments),
     threads: CONFIG.third_party_tools.bowtie2.align.threads,
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
     log: OUTPUT_DIR + "/logs/aligned/unmapped_to_genome/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/unmapped_to_genome/{sample}.tsv",
@@ -68,7 +70,7 @@ rule align_unmapped_reads_to_genome:
     shell: """
     samtools view -b -f 4 {input.bam} | bowtie2 -p {threads} -x {params.index} -b - --very-sensitive-local 2>> {log} |
     samtools view -bS - > {output.bam} &&
-    samtools sort -@ {threads} -o {output.bam}_sorted {output.bam} &&
+    samtools sort -@ {threads} {params.sort_options} -o {output.bam}_sorted {output.bam} &&
     mv {output.bam}_sorted {output.bam} &&
     samtools index {output.bam}
     """
@@ -80,9 +82,11 @@ rule combine_genome_mapped_reads:
         bam2=rules.align_unmapped_reads_to_genome.output.bam,
     output:
         bam=temp(OUTPUT_DIR + "/aligned/raw/{sample}.bam"),
+    params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: CONFIG.third_party_tools.bowtie2.align.threads,
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=6, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=6, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
     log: OUTPUT_DIR + "/logs/aligned/combine_aligned/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/combine_aligned/{sample}.tsv",
@@ -91,6 +95,6 @@ rule combine_genome_mapped_reads:
     samtools merge -@ {threads} {output.bam} {input.bam1} {input.bam2} &&
     samtools view -F 4 -b {output.bam} > {output.bam}.tmp &&
     mv {output.bam}.tmp {output.bam} &&
-    samtools sort -n -@ {threads} -o {output.bam}_sorted {output.bam} &&
+    samtools sort -n -@ {threads} {params.sort_options} -o {output.bam}_sorted {output.bam} &&
     mv {output.bam}_sorted {output.bam}
     """

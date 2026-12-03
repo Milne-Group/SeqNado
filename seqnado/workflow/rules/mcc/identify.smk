@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 from seqnado.workflow.helpers.mcc import identify_extracted_bam_files, redefine_viewpoints
 
 use rule bam_sort_by_qname as sort_genomic_aligned_reads with:
@@ -8,7 +9,7 @@ use rule bam_sort_by_qname as sort_genomic_aligned_reads with:
         bam=temp(OUTPUT_DIR + "/mcc/replicates/{sample}/{sample}_qname_sorted.bam"),
     threads: CONFIG.third_party_tools.samtools.sort.threads
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/mcc/sort_genomic_aligned_reads/{sample}.log",

@@ -13,4 +13,4 @@ retries: 3
 default-resources:
     slurm_partition: "short"
     runtime: "1h"
-    mem: "3G"
+    mem: "3GB"
