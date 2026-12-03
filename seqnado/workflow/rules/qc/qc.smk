@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import format_memory_mib
 import os
 
 from seqnado import Assay, AssaysWithPeakCalling, QuantificationMethod
@@ -70,6 +71,7 @@ rule qualimap_bamqc:
     output:
         html=OUTPUT_DIR + "/qc/qualimap_bamqc/{sample}/qualimapReport.html",
     params:
+        java_memory=lambda wildcards, resources: format_memory_mib(resources.mem_mb),
         output_dir=OUTPUT_DIR + "/qc/qualimap_bamqc/{sample}/",
         options=lambda wc: format_qualimap_options(wc, CONFIG.third_party_tools.qualimap.command_line_arguments, INPUT_FILES=INPUT_FILES, ASSAY=ASSAY)
     resources:
@@ -82,7 +84,7 @@ rule qualimap_bamqc:
     message: "Running Qualimap BAMQC for sample {wildcards.sample}",
     shell:
         """
-        qualimap --java-mem-size={resources.mem} bamqc \
+        qualimap --java-mem-size={params.java_memory} bamqc \
         {params.options} \
         -nt {threads} \
         -bam {input.bam} \
@@ -97,6 +99,7 @@ rule qualimap_rnaseq:
     output:
         html=OUTPUT_DIR + "/qc/qualimap_rnaseq/{sample}/qualimapReport.html",
     params:
+        java_memory=lambda wildcards, resources: format_memory_mib(resources.mem_mb),
         output_dir=OUTPUT_DIR + "/qc/qualimap_rnaseq/{sample}/",
         annotation=CONFIG.genome.gtf,
         options=lambda wc: format_qualimap_options(wc, CONFIG.third_party_tools.qualimap.command_line_arguments, INPUT_FILES=INPUT_FILES, ASSAY=ASSAY)
@@ -110,7 +113,7 @@ rule qualimap_rnaseq:
     message: "Running Qualimap RNA-seq for sample {wildcards.sample}",
     shell:
         """
-        qualimap --java-mem-size={resources.mem} rnaseq \
+        qualimap --java-mem-size={params.java_memory} rnaseq \
         {params.options} \
         -bam {input.bam} \
         -gtf {params.annotation} \

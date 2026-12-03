@@ -3,8 +3,12 @@
 import pytest
 
 from seqnado import DataScalingTechnique
+from seqnado.config.third_party_tools import CommandLineArguments
 from seqnado.workflow.helpers.common import (
     define_memory_requested,
+    define_samtools_sort_memory_requested,
+    format_memory_mib,
+    format_samtools_sort_options,
     define_time_requested,
     format_bamnado_options,
     get_scale_method,
@@ -15,26 +19,26 @@ class TestDefineMemoryRequested:
     """Tests for define_memory_requested function."""
 
     def test_default_memory(self):
-        """Test default memory allocation (1 attempt, 1G initial)."""
+        """Test default memory allocation (1 attempt, 1GB initial)."""
         result = define_memory_requested()
-        assert result == "1G"
+        assert result == "1GB"
 
     def test_memory_scaling_with_attempts(self):
         """Test memory doubles with each attempt."""
-        assert define_memory_requested(attempts=1, initial_value=2) == "2G"
-        assert define_memory_requested(attempts=2, initial_value=2) == "4G"
-        assert define_memory_requested(attempts=3, initial_value=2) == "8G"
-        assert define_memory_requested(attempts=4, initial_value=2) == "16G"
+        assert define_memory_requested(attempts=1, initial_value=2) == "2GB"
+        assert define_memory_requested(attempts=2, initial_value=2) == "4GB"
+        assert define_memory_requested(attempts=3, initial_value=2) == "8GB"
+        assert define_memory_requested(attempts=4, initial_value=2) == "16GB"
 
     def test_memory_with_scale_factor(self):
         """Test memory with scale factor."""
         result = define_memory_requested(attempts=1, initial_value=4, scale=2.5)
-        assert result == "10G"
+        assert result == "10GB"
 
     def test_memory_avoids_decimals(self):
         """Test that memory values are always integers."""
         result = define_memory_requested(attempts=1, initial_value=3, scale=1.5)
-        assert result == "4G"  # int(3 * 1.5) = 4
+        assert result == "4GB"  # int(3 * 1.5) = 4
         assert "." not in result
 
 
@@ -137,3 +141,49 @@ class TestFormatBamnadoOptions:
 
     def test_raw_counts_with_empty_options(self):
         assert format_bamnado_options("", raw_counts=True) == "--norm-method raw"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("mem_mb", "expected"), [(32000, "30517M"), (1500, "1430M"), (500, "476M")]
+)
+def test_format_memory_mib(mem_mb: int, expected: str):
+    assert format_memory_mib(mem_mb) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ("-@ {threads} -m 2G", "-m 2G"),
+        ("-@8 -m3G -l 1", "-m 3G -l 1"),
+        ("--threads 4 -m 500M", "-m 500M"),
+        ("--threads=4", "-m 768M"),
+        ("", "-m 768M"),
+    ],
+)
+def test_format_samtools_sort_options(options: str, expected: str):
+    assert format_samtools_sort_options(CommandLineArguments(value=options)) == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("options", "kwargs", "expected"),
+    [
+        ("-m 2G", {"threads": 8, "initial_value": 4}, "22GB"),
+        ("-m 2G", {"threads": 8, "initial_value": 4, "attempts": 2}, "44GB"),
+        ("-m 2G", {"threads": 1, "initial_value": 8}, "8GB"),
+        ("-m 2G", {"threads": 8, "initial_value": 4, "scale": 0.5}, "22GB"),
+        ("-m 100M", {"threads": 2, "initial_value": 4, "scale": 2}, "8GB"),
+        ("", {"threads": 8, "initial_value": 4}, "9GB"),
+    ],
+)
+def test_define_samtools_sort_memory_requested(options: str, kwargs: dict, expected: str):
+    options = CommandLineArguments(value=options)
+    assert define_samtools_sort_memory_requested(options, **kwargs) == expected
+
+
+@pytest.mark.unit
+def test_define_samtools_sort_memory_requested_rejects_invalid():
+    with pytest.raises(ValueError, match="Invalid samtools sort -m"):
+        define_samtools_sort_memory_requested(CommandLineArguments(value="-m lots"), threads=1)

@@ -11,4 +11,4 @@ retries: 3
 
 default-resources:
     runtime: "1h"
-    mem: "3G"
+    mem: "3GB"
