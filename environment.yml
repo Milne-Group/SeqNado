@@ -9,9 +9,9 @@ channels:
 dependencies:
   # Core Python dependencies (synced from pyproject.toml)
   - python>=3.10
-  - click<=8.3.1
+  - click<=8.5.1
   - cookiecutter<=2.6.0
-  - numpy>=1.24,<=2.1.0
+  - numpy>=1.24,<=2.4.6
   - pandas>=2.0,<=2.3.3
   - pandera<=0.27.0
   - pexpect<=4.9.0
@@ -22,7 +22,7 @@ dependencies:
   - rich<=14.2.0
   - seaborn<=0.13.2
   - snakemake-wrapper-utils<=0.8.0
-  - snakemake>=9.12.0,<=9.14.5
+  - snakemake>=9.12.0,<=9.27.2
   - typer<=0.21.1
   - wget<=3.2
 
