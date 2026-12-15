@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 
 
 
@@ -53,9 +54,11 @@ rule minimap2_to_viewpoints:
     output:
         bam=temp(OUTPUT_DIR + "/aligned/to_viewpoints/{sample}.bam"),
         bai=temp(OUTPUT_DIR + "/aligned/to_viewpoints/{sample}.bam.bai"),
+    params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: 4
     resources:
-        mem="4GB",
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/aligned/to_viewpoints/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/to_viewpoints/{sample}.tsv",
@@ -63,7 +66,7 @@ rule minimap2_to_viewpoints:
     shell: """
     minimap2 -x sr -a -k 8 -w 1 --cs=long {input.viewpoints} {input.fq} 2> {log} |
     samtools view -h -b -o {output.bam} 2>> {log} &&
-    samtools sort -@ 4 -o {output.bam}.sorted {output.bam} 2>> {log} &&
+    samtools sort -@ {threads} {params.sort_options} -o {output.bam}.sorted {output.bam} 2>> {log} &&
     mv {output.bam}.sorted {output.bam} &&
     samtools index {output.bam}
     """ 

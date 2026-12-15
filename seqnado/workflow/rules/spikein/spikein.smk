@@ -33,13 +33,14 @@ rule filter_bam_spikein:
     params:
         read_log=read_log_shared_path(OUTPUT_DIR, "{sample}"),
         count_flags=lambda wildcards: get_read_count_flags(wildcards, INPUT_FILES),
+    threads: CONFIG.third_party_tools.samtools.view.threads
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/aligned_spikein/{sample}_filter.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned_spikein/{sample}_filter.tsv",
     message: "Filtering spike-in aligned BAM for sample {wildcards.sample} using samtools",
     shell: f"""
     before=$(samtools view -c {{params.count_flags}} {{input.bam}}) &&
-    samtools view -b -F 260 -@ 8 {{input.bam}} > {{output.bam}} 2>> {{log}} &&
+    samtools view -b -F 260 -@ {{threads}} {{input.bam}} > {{output.bam}} 2>> {{log}} &&
     after=$(samtools view -c {{params.count_flags}} {{output.bam}}) &&
     {emit_read_logs("Spike-in Filter", "{wildcards.sample}", "{params.read_log}")}
     """

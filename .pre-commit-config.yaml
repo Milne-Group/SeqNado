@@ -33,3 +33,14 @@ repos:
     hooks:
       - id: snakefmt
         args: []
+
+  - repo: local
+    hooks:
+      # Newer Snakemake renders the mem/disk resources as e.g. "32 GB", which the
+      # shell splits into two arguments. The pattern and file filter are also
+      # used by tests/unit/test_snakemake_resource_formatting.py.
+      - id: no-human-readable-resources
+        name: use resources.mem_mb/disk_mb, not resources.mem/disk
+        language: pygrep
+        entry: '\bresources(?:\.(?:get\(\s*["''])?|\[{1,2}\s*["'']?|\$)(?:mem|disk)\b'
+        files: '^seqnado/workflow/(?:.*/)?(?:Snakefile[^/]*|[^/]+\.(?:smk|py|R|sh))$'

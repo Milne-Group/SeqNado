@@ -1,8 +1,13 @@
 """Common helper functions used across workflow rules."""
 
+import argparse
+import math
+import re
+import shlex
 from typing import Dict, List, Union
 
 from seqnado import DataScalingTechnique
+from seqnado.config.third_party_tools import CommandLineArguments
 
 
 def define_memory_requested(
@@ -10,11 +15,74 @@ def define_memory_requested(
 ) -> str:
     """
     Define the memory requested for the job,
-    returns a string like "4G" avoiding decimals for qualimap.
+    returns a string like "4GB", a unit documented by Snakemake.
     """
     mem_value = int(initial_value) * 2 ** (int(attempts) - 1)
     mem_value = int(mem_value * float(scale))
-    return f"{mem_value}G"
+    return f"{mem_value}GB"
+
+
+BYTES_PER_MB = 1000**2
+BYTES_PER_MIB = 1024**2
+BYTES_PER_GB = 1000**3
+
+# samtools sort uses its default when the config does not set -m
+SAMTOOLS_SORT_DEFAULT_MEMORY = "768M"
+SAMTOOLS_SORT_MEMORY_FRACTION = 0.8  # leave headroom for samtools itself
+SAMTOOLS_SUFFIXES = {"": 1, "K": 1024, "M": 1024**2, "G": 1024**3}
+
+
+def format_memory_mib(mem_mb: int) -> str:
+    """
+    Convert Snakemake memory (decimal MB) to a tool memory string.
+
+    Java and samtools both interpret the "M" suffix as MiB.
+    """
+    return f"{mem_mb * BYTES_PER_MB // BYTES_PER_MIB}M"
+
+
+def _parse_samtools_sort_options(options: CommandLineArguments) -> tuple[str, list[str]]:
+    """Return the per-thread memory and remaining options, without thread options."""
+    parser = argparse.ArgumentParser(
+        add_help=False, allow_abbrev=False, exit_on_error=False
+    )
+    parser.add_argument("-@", "--threads", dest="threads")
+    parser.add_argument("-m", dest="memory", default=SAMTOOLS_SORT_DEFAULT_MEMORY)
+    parsed, remaining = parser.parse_known_args(shlex.split(str(options)))
+    return parsed.memory, remaining
+
+
+def format_samtools_sort_options(options: CommandLineArguments) -> str:
+    """
+    Format the configured ``samtools sort`` options.
+
+    Thread options are removed as the rule sets them from its own threads.
+    """
+    memory, remaining = _parse_samtools_sort_options(options)
+    return shlex.join(["-m", memory, *remaining])
+
+
+def define_samtools_sort_memory_requested(
+    options: CommandLineArguments,
+    threads: int,
+    attempts: int = 1,
+    initial_value: int = 1,
+    scale: float = 1,
+) -> str:
+    """
+    Define the memory requested for a ``samtools sort`` job.
+
+    At least ``initial_value`` GB, raised to fit the configured per-thread memory.
+    """
+    memory, _ = _parse_samtools_sort_options(options)
+    match = re.fullmatch(r"(\d+)([KMG]?)", memory.upper())
+    if match is None:
+        raise ValueError(f"Invalid samtools sort -m value: {memory!r}")
+    bytes_per_thread = int(match[1]) * SAMTOOLS_SUFFIXES[match[2]]
+    required = threads * bytes_per_thread / SAMTOOLS_SORT_MEMORY_FRACTION
+    required_gb = math.ceil(required / BYTES_PER_GB)
+    mem_value = max(int(initial_value * float(scale)), required_gb)
+    return f"{mem_value * 2 ** (int(attempts) - 1)}GB"
 
 
 def define_time_requested(

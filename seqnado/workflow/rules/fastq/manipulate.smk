@@ -40,7 +40,7 @@ rule flash:
         outdir=OUTPUT_DIR + "/flashed/{sample}/{sample}",
     threads: 16
     resources:
-        mem_mb=1000,
+        mem="1GB",
     container:  CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/flash/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/flash/{sample}.tsv",

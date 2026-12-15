@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested, get_read_count_flags
 
 
@@ -7,15 +8,17 @@ rule bam_sort:
     output:
         bam=temp(OUTPUT_DIR + "/aligned/sorted/{sample}.bam"),
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=16, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=16, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
     container: CONTAINERS.SEQNADO_PIPELINE
+    params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: CONFIG.third_party_tools.samtools.sort.threads
     log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_sort.log",
     benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_sort.tsv",
     message: "Sorting aligned BAM for sample {wildcards.sample} using samtools",
     shell: f"""
-    samtools sort {{input.bam}} -@ {{threads}} -o {{output.bam}} -m 900M >> {{log}} 2>&1 
+    samtools sort {{input.bam}} -@ {{threads}} {{params.sort_options}} -o {{output.bam}} >> {{log}} 2>&1 
     """
 
 rule bam_sort_by_qname:
@@ -24,15 +27,17 @@ rule bam_sort_by_qname:
     output:
         bam=temp(OUTPUT_DIR + "/aligned/sorted_by_qname/{sample}.bam"),
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
+    params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: CONFIG.third_party_tools.samtools.sort.threads
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_filter_qname.log",
     benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_filter_qname.tsv",
     message: "Sorting aligned BAM by QNAME for sample {wildcards.sample} using samtools",
     shell: f"""
-    samtools sort -n {{input.bam}} -@ {{threads}} -o {{output.bam}} -m 900M >> {{log}} 2>&1 
+    samtools sort -n {{input.bam}} -@ {{threads}} {{params.sort_options}} -o {{output.bam}} >> {{log}} 2>&1 
     """
 
 

@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 import re
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested, format_deeptools_options, format_bamnado_options
 from seqnado.config.third_party_tools import CommandLineArguments
@@ -155,12 +156,11 @@ rule fragment_bedgraph:
         fragments=temp(OUTPUT_DIR + "/bedgraphs/{sample}.fragments.bed"),
         bdg=temp(OUTPUT_DIR + "/bedgraphs/{sample}.bedGraph"),
     params:
+        sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
         chromosome_sizes=CONFIG.genome.chromosome_sizes,
-    threads: 16
+    threads: CONFIG.third_party_tools.samtools.sort.threads
     resources:
-        mem=lambda wildcards, attempt: define_memory_requested(
-            initial_value=12, attempts=attempt, scale=SCALE_RESOURCES
-        ),
+        mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=12, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(
             initial_value=4, attempts=attempt, scale=SCALE_RESOURCES
         ),
@@ -177,7 +177,7 @@ rule fragment_bedgraph:
     echo "Generating fragment bedGraph for sample {wildcards.sample}" 2>&1 | tee {log}
 
     samtools view -@ {threads} -q 30 -f 2 -h {input.bam} | grep -v chrM > {output.filtered} 2>&1 | tee -a {log}
-    samtools sort -@ {threads} -m 900M -o {output.sort} -T {output.sort}.tmp {output.filtered} 2>&1 | tee -a {log}
+    samtools sort -@ {threads} {params.sort_options} -o {output.sort} -T {output.sort}.tmp {output.filtered} 2>&1 | tee -a {log}
     bedtools bamtobed -bedpe -i {output.sort} > {output.bed} 2>&1 | tee -a {output.bed_log}
     awk '$1==$4 && $6-$2 < 1000' {output.bed} > {output.fragments}.temp 2>&1 | tee -a {log}
     awk 'BEGIN {{OFS="\t"}} {{print $1, $2, $6}}' {output.fragments}.temp | sort -k1,1 -k2,2n -k3,3n > {output.fragments} 2>&1 | tee -a {log}
