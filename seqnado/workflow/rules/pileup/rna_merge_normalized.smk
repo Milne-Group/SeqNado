@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import (
     format_bamnado_options,
     define_time_requested,
@@ -33,7 +34,7 @@ rule bigwigs_deeptools_rna_merged_spikein_plus:
     benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/spikein/{spikein_method}/{group}_plus.tsv",
     message: "Making plus strand spike-in normalized merged bigWig with deeptools for group {wildcards.group} using {wildcards.spikein_method}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         bamCoverage -b {input.bam} -o {output.bigwig} --scaleFactor {params.scale} -p {threads} {params.options} --filterRNAstrand forward > {log} 2>&1
@@ -64,7 +65,7 @@ rule bigwigs_deeptools_rna_merged_spikein_minus:
     benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/spikein/{spikein_method}/{group}_minus.tsv",
     message: "Making minus strand spike-in normalized merged bigWig with deeptools for group {wildcards.group} using {wildcards.spikein_method}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         bamCoverage -b {input.bam} -o {output.bigwig} --scaleFactor {params.scale} -p {threads} {params.options} --filterRNAstrand reverse > {log} 2>&1
@@ -91,7 +92,7 @@ rule bigwigs_bamnado_rna_merged_spikein_plus:
     benchmark: OUTPUT_DIR + "/.benchmark/bamnado/merged/spikein/{spikein_method}/{group}_plus.tsv",
     message: "Making plus strand spike-in normalized merged bigWig with bamnado for group {wildcards.group} using {wildcards.spikein_method}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         export RAYON_NUM_THREADS={threads}
@@ -119,7 +120,7 @@ rule bigwigs_bamnado_rna_merged_spikein_minus:
     benchmark: OUTPUT_DIR + "/.benchmark/bamnado/merged/spikein/{spikein_method}/{group}_minus.tsv",
     message: "Making minus strand spike-in normalized merged bigWig with bamnado for group {wildcards.group} using {wildcards.spikein_method}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         export RAYON_NUM_THREADS={threads}

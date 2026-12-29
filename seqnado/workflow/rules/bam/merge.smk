@@ -1,4 +1,5 @@
 # Combine bam files for merge
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.bam import get_bam_files_for_consensus
 from seqnado.workflow.helpers.common import get_read_count_flags
 
@@ -15,7 +16,7 @@ rule bam_merge:
         ),
     threads: CONFIG.third_party_tools.samtools.merge.threads
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
@@ -41,7 +42,7 @@ use rule bam_index as bam_index_consensus with:
         read_log=read_log_shared_path(OUTPUT_DIR, "{group}", "merge_bam"),
         log_entity="{group}",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     threads: 8
     log: OUTPUT_DIR + "/logs/merge_bam/{group}_index.log",
     benchmark: OUTPUT_DIR + "/.benchmark/merge_bam/{group}_index.tsv",

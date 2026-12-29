@@ -16,6 +16,7 @@ from seqnado.config.configs import (
     SpikeInConfig,
 )
 from seqnado.config.core import (
+    ASSAY_CONFIG_MAP,
     ATACAssayConfig,
     ChIPAssayConfig,
     CATAssayConfig,
@@ -539,3 +540,12 @@ class TestSpikeinConfig:
         )
 
         assert atac_config.spikein.method == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "kind, model", ASSAY_CONFIG_MAP.items(), ids=[a.name for a in ASSAY_CONFIG_MAP]
+)
+def test_create_assay_config_for_every_assay(kind, model):
+    """Also checks that every assay's config can be built from defaults alone."""
+    assert type(SeqnadoConfig.create_assay_config(kind)) is model

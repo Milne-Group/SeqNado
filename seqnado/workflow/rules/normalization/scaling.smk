@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado import GroupScalingMethod
 from seqnado.workflow.helpers.bam import get_bam_files_for_scaling_group
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested
@@ -14,8 +15,8 @@ rule bamnado_scaling_factors:
         options=str(CONFIG.third_party_tools.bamnado.bam_normalize.command_line_arguments),
     threads: CONFIG.third_party_tools.bamnado.bam_normalize.threads
     wildcard_constraints:
-        scaling_method="|".join(m.value for m in GroupScalingMethod),
-        group="|".join(
+        scaling_method=names_to_constraint(m.value for m in GroupScalingMethod),
+        group=names_to_constraint(
             {
                 *SAMPLE_GROUPINGS.get_grouping("scaling").group_names,
                 *SAMPLE_GROUPINGS.get_grouping("consensus").group_names,

@@ -1,6 +1,9 @@
 
 
 
+from seqnado.workflow.helpers.common import names_to_constraint
+
+
 rule call_peaks_lanceotron_no_input_consensus:
     input:
         bigwig=OUTPUT_DIR + "/bigwigs/deeptools/merged/" + DataScalingTechnique.PER_SAMPLE.value + "/{group}.bigWig",
@@ -24,7 +27,7 @@ rule call_peaks_lanceotron_no_input_consensus:
     log: OUTPUT_DIR + "/logs/lanceotron/merged/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/lanceotron/merged/{group}.tsv",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     message: "Calling peaks with LanceOtron for merged group {wildcards.group}"
     shell: """
     lanceotron callPeaks {input.bigwig} -f {params.outdir} --skipheader  {params.options} > {log} 2>&1 &&
@@ -39,7 +42,7 @@ use rule call_peaks_macs2_no_input as call_peaks_macs2_no_input_consensus with:
     log: OUTPUT_DIR + "/logs/macs2/merged/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/macs2/merged/{group}.tsv",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     message: "Calling peaks with MACS2 for merged group {wildcards.group}"
 
 
@@ -51,7 +54,7 @@ use rule call_peaks_macs3_no_input as call_peaks_macs3_no_input_consensus with:
     log: OUTPUT_DIR + "/logs/macs3/merged/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/macs3/merged/{group}.tsv",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     message: "Calling peaks with MACS3 for merged group {wildcards.group}"
 
 
@@ -63,7 +66,7 @@ use rule call_peaks_homer_no_input as call_peaks_homer_no_input_consensus with:
     log: OUTPUT_DIR + "/logs/homer/merged/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/homer/merged/{group}.tsv",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     message: "Calling peaks with HOMER for merged group {wildcards.group}"
 
 
@@ -93,7 +96,7 @@ rule call_peaks_seacr_consensus:
     benchmark:
         OUTPUT_DIR + "/.benchmark/seacr/merged/{group}.tsv"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     message:
         "Calling peaks with SEACR for merged group {wildcards.group}"
     shell:

@@ -4,7 +4,7 @@
 import os
 import shutil
 
-from seqnado import Assay, DataScalingTechnique, GroupScalingMethod
+from seqnado import Assay, DataScalingTechnique, GroupScalingMethod, SpikeInMethod
 from seqnado.config import SeqnadoConfig
 from seqnado.inputs import (
     SampleGroupings,
@@ -13,6 +13,7 @@ from seqnado.inputs import (
 )
 from seqnado.outputs import SeqnadoOutputFactory, SeqnadoOutputFiles
 from seqnado.utils import remove_unwanted_run_files
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.read_logs import emit_read_logs, read_log_shared_path
 from seqnado import containers as CONTAINERS
 
@@ -99,6 +100,17 @@ else:
 ################################
 fastq_dir = f"{OUTPUT_DIR}/fastqs/"
 INPUT_FILES.symlink_fastq_files(output_dir=fastq_dir)
+
+
+################################
+# Wildcard Constraints
+################################
+# These sit next to {sample} in bigwig paths. Left open they can match across a
+# directory, so ".../spikein/orlando/aggregated/<condition>.bigWig" would be read as
+# method "orlando/aggregated" for a sample named after the condition.
+wildcard_constraints:
+    spikein_method=names_to_constraint(m.value for m in SpikeInMethod),
+    scaling_method=names_to_constraint(m.value for m in GroupScalingMethod),
 
 
 ################################
