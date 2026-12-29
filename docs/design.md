@@ -91,7 +91,7 @@ The design CSV can contain the following columns. Most are filled in automatical
 
 **`ip`** — Only relevant for ChIP-seq/CUT&Tag: the antibody or target name (e.g. `H3K27ac`, `Menin`). Leave blank for ATAC/RNA/other assays that don't have an IP step. Setting it lets the same `sample_id` appear multiple times in the design (once per antibody), since uniqueness is enforced on `sample_id` + `ip` together rather than `sample_id` alone.
 
-**`control` / `r1_control` / `r2_control`** — The paired input/IgG/mock control for a ChIP or CUT&Tag sample: `control` is the label used to build the control's output filename, `r1_control`/`r2_control` are the actual control FASTQ paths. Leave all three blank when there's no matched control available — some peak callers (e.g. LanceOtron) can run IP-only, but background subtraction quality is generally better with a matched control, so only skip it when you genuinely don't have one. If you hand-edit the CSV, keep `control` and `r1_control`/`r2_control` in sync — setting the FASTQ paths without also setting the `control` label isn't currently caught by validation and will produce a broken/`None` control filename downstream.
+**`control` / `r1_control` / `r2_control`** — The paired input/IgG/mock control for a ChIP or CUT&Tag sample: `control` is the label used to build the control's output filename, `r1_control`/`r2_control` are the actual control FASTQ paths. Leave all three blank when there's no matched control available — some peak callers (e.g. LanceOtron) can run IP-only, but background subtraction quality is generally better with a matched control, so only skip it when you genuinely don't have one. If you hand-edit the CSV, keep `control` and `r1_control`/`r2_control` in sync — setting the FASTQ paths without the `control` label is rejected before the pipeline runs.
 
 **`scaling_group`** — Defaults to `default` for every sample, meaning all samples are normalised together. Only change this when you have distinct batches whose scaling factors must be computed separately — for example, samples spiked in with different reference genomes, or samples from different sequencing runs that shouldn't be normalised against each other. Note this only affects how normalisation *factors* are calculated, not which samples get merged.
 
@@ -249,6 +249,8 @@ For all assay types that support bigwigs (ATAC, ChIP, CUT&Tag, RNA), you can opt
 
 The `condition` column should contain the biological condition or treatment group name (e.g., control, treated, vehicle, drug). Each unique value creates one condition group. The pipeline requires **at least 2 unique condition values** to generate comparisons.
 
+`condition` is a label shared by several samples, not a sample name. Give every replicate the same value; no FASTQ files should be named after the condition alone.
+
 **Example design file with condition column:**
 
 | assay | sample_id | r1 | r2 | scaling_group | condition |
@@ -263,6 +265,32 @@ With `perform_comparisons: true`, this will generate:
 - `bigwigs/{method}/aggregated/treated.bigWig`
 - `bigwigs/{method}/subtraction/control_vs_treated.bigWig`
 - `bigwigs/{method}/subtraction/treated_vs_control.bigWig`
+
+**Example: CUT&Tag with spike-in**
+
+| assay | sample_id | ip | r1 | r2 | scaling_group | condition |
+|-------|-----------|----|----|----|---------------|-----------|
+| CUT&TAG | 0h-rep1 | H3K27ac | ... | ... | default | 0h |
+| CUT&TAG | 0h-rep2 | H3K27ac | ... | ... | default | 0h |
+| CUT&TAG | 1h-rep1 | H3K27ac | ... | ... | default | 1h |
+| CUT&TAG | 1h-rep2 | H3K27ac | ... | ... | default | 1h |
+
+```yaml
+assay_config:
+  bigwigs:
+    pileup_method: [deeptools]
+    perform_comparisons: true
+  has_spikein: true
+  spikein:
+    method: [orlando]
+    exogenous_genome: dm6
+    endogenous_genome: hg38
+```
+
+As well as the files above, this generates the same comparisons from the spike-in normalised tracks, e.g. `bigwigs/deeptools/spikein/orlando/subtraction/1h_vs_0h.bigWig`. HOMER cannot make spike-in normalised tracks, so use `deeptools` or `bamnado`.
+
+!!! warning
+    All samples with the same `condition` are averaged together, whatever their antibody. If your design has several antibodies, include the antibody in the label (e.g. `1h_H3K27ac`).
 
 !!! note
     The `condition` column is independent of consensus groups. You can use both simultaneously:

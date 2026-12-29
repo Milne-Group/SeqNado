@@ -6,7 +6,7 @@ SeqNado is designed to run efficiently on high-performance computing (HPC) clust
 
 ## Quick Start: SLURM Clusters
 
-To run SeqNado on a SLURM cluster with containerized environments:
+First install the [SLURM executor plugin](installation.md#slurm-clusters) in your SeqNado environment. Then run SeqNado with containerized environments:
 
 ```bash
 seqnado pipeline atac --preset ss --queue short --scale-resources 1.0
@@ -104,8 +104,8 @@ Suitable for:
 - Local testing
 - Systems without job schedulers
 
-#### `lc` (Local Cluster)
-Local execution with job-level parallelization (GNU parallel):
+#### `lc` (Local Conda)
+Local execution without containers, using the tools in your active Conda environment:
 
 ```bash
 seqnado pipeline atac --preset lc
@@ -113,11 +113,12 @@ seqnado pipeline atac --preset lc
 
 Useful for:
 
-- Multi-CPU workstations
-- Quick local runs with parallelization
+- Machines without Apptainer/Singularity
 
-#### `ls` (Local Single-threaded)
-Single-threaded local execution:
+SeqNado's rules do not define their own Conda environments, so this preset installs nothing: every tool your run needs must already be in the active environment, as with `le`. Containers are more reproducible, so prefer `ls` where you can.
+
+#### `ls` (Local Singularity)
+Local execution with Apptainer/Singularity containers:
 
 ```bash
 seqnado pipeline atac --preset ls
@@ -125,8 +126,8 @@ seqnado pipeline atac --preset ls
 
 Useful for:
 
-- Debugging
-- Testing without parallelization
+- Workstations with Apptainer/Singularity installed
+- Trying a run on one machine before using SLURM
 
 ### Container Options
 
@@ -201,6 +202,10 @@ SeqNado prefers Apptainer (modern Singularity fork). If unavailable:
 2. Or switch to local environment execution (modify config YAML)
 3. Or request Singularity installation from cluster admin
 
+### `invalid choice: 'slurm'`
+
+The SLURM executor plugin is not installed. See [Troubleshooting](troubleshooting.md#slurm-executor-plugin-is-not-installed).
+
 ### SLURM Submission Errors
 
 Verify SLURM is available:
@@ -225,7 +230,7 @@ SeqNado pulls container images on first use. If downloads fail due to network re
 For advanced users, profiles can be customized by editing the configuration files in:
 
 ```
-~/.config/seqnado/profiles/profile_slurm_singularity/
+~/.config/snakemake/profile_slurm_singularity/
 ```
 
 Refer to [Snakemake documentation](https://snakemake.readthedocs.io/en/stable/) for configuration options.
