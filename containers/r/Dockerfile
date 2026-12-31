@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # seqnado-r: R and Quarto for the DESeq2 report and the spike-in normalisation.
-FROM ghcr.io/prefix-dev/pixi:0.84.2-bookworm-slim@sha256:9cca28bce498164cfed3767ab1dee552316b302531061d5e2cc6d8897cbc89d6 AS build
+FROM ghcr.io/prefix-dev/pixi:0.87.0-bookworm-slim@sha256:ed6f453ac4aa8d3e5c8b0a97171c567a855c58a133f9c28ae2bf384b2932a670 AS build
 
 # The environment is installed at the prefix it has in the final image.
 WORKDIR /opt/seqnado-env
