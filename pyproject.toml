@@ -69,6 +69,9 @@ local_scheme = "no-local-version"
 where = ["."]
 exclude = ["tests", "tests.*"]
 
+[tool.setuptools.package-data]
+seqnado = ["data/seccomp/*"]
+
 [tool.pytest.ini_options]
 minversion = "6.0"
 addopts = [

@@ -251,8 +251,8 @@ def seqnado_runner(pytestconfig, docker_image, monkeypatch):
     """Return a function that runs a seqnado command.
 
     Commands run on the host. With --preset=ld and no local Apptainer,
-    ``seqnado pipeline`` starts the launcher itself, so the test goes through
-    the same entry point as a user on macOS.
+    ``seqnado pipeline`` and ``seqnado genomes build`` start the launcher
+    themselves, so the tests go through the same entry point as a user on macOS.
     """
     if docker_image is not None:
         monkeypatch.setenv("SEQNADO_LAUNCHER_IMAGE", docker_image)
@@ -260,8 +260,6 @@ def seqnado_runner(pytestconfig, docker_image, monkeypatch):
 
     def run(cmd, cwd, **kwargs):
         cmd = [str(arg) for arg in cmd]
-        if docker_image is not None and cmd[1] != "pipeline":
-            pytest.skip("Without Apptainer, only `seqnado pipeline` runs in Docker")
         return subprocess.run(cmd, cwd=Path(cwd).resolve(), **kwargs)
 
     return run

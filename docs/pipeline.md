@@ -42,11 +42,11 @@ When neither `apptainer` nor `singularity` is on your `PATH`, this command start
 - **Docker file sharing.** Docker Desktop can only share folders listed under *Settings > Resources > File sharing*.
 - **Paths** containing a comma, colon or double quote are rejected. Spaces can be shared, but the workflow itself does not handle every path with spaces: in a project directory whose path has a space, read trimming fails.
 - **User.** The run uses your user and group IDs. Its home directory and the Apptainer cache are kept in the Docker volume `seqnado-launcher-<uid>`; remove it with `docker volume rm` to reclaim space.
-- **Privileges.** The container runs with `--security-opt seccomp=unconfined --device /dev/fuse`, without `--privileged`. Apptainer needs these to create user namespaces and to mount images. It does turn off Docker's system call filter for this container.
+- **Privileges.** The container runs without `--privileged` or extra capabilities, as your user, with `/dev/fuse` and SeqNado's own seccomp profile (`seqnado/data/seccomp/launcher.json`). The profile is Docker's default plus `mount`, `setns`, `umount2` and `unshare`, which Apptainer needs to create user namespaces and to mount images. Everything else Docker blocks by default stays blocked. It has been verified on Apple Silicon Docker Desktop, not on Intel.
 - **Environment.** Your host environment is not passed in, apart from `SEQNADO_CONFIG` and `SEQNADO_MCC_VIEWPOINTS`.
 - **Profiles.** `--profile` replaces the preset, so it does not use the launcher.
 
-Only `seqnado pipeline` uses the launcher; `seqnado genomes build` does not.
+`seqnado genomes build --preset ld` uses the launcher in the same way. It can also write to the output directory (`--outdir`, default `./genome_build`, created if missing), wherever it is apart from your home directory itself, anything above it and system directories, and to `~/.config/seqnado`, where the new genome is added to `genome_config.json`. Local `--fasta` and `--gtf` files are read-only, and UCSC downloads use the container's network. Run it from a directory below your home directory, not from the home directory itself.
 
 !!! warning
     The launcher image is built for Intel and Apple Silicon, but several of the containers used by the rules are published for Intel (`linux/amd64`) only. Complete pipeline runs on Apple Silicon have not been verified.

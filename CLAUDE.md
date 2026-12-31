@@ -118,16 +118,16 @@ Markers: `unit`, `integration`, `pipeline`, `snakemake`, `slow`, `requires_data`
 
 ### Running pipeline tests on macOS (no Apptainer)
 
-`requires_apptainer`-marked tests (e.g. `test_pipeline`) auto-skip when neither Apptainer/Singularity nor Docker with `--preset ld` is available (see `tests/conftest.py`). Apptainer doesn't run on macOS, so `seqnado pipeline --preset ld` re-runs itself in the launcher image (`containers/seqnado/Dockerfile`, dispatch and mounts in `seqnado/cli/docker_launcher.py`), and the tests go through that same entry point:
+`requires_apptainer`-marked tests (e.g. `test_pipeline`) auto-skip when neither Apptainer/Singularity nor Docker with `--preset ld` is available (see `tests/conftest.py`). Apptainer doesn't run on macOS, so `seqnado pipeline` and `seqnado genomes build` with `--preset ld` re-run themselves in the launcher image (`containers/seqnado/Dockerfile`, dispatch and mounts in `seqnado/cli/docker_launcher.py`), and the tests go through that same entry point:
 
 ```bash
 uv run pytest tests/pipeline/test_pipelines.py::test_pipeline \
   --run-pipeline --preset ld --assays chip --cores 2 -vv -s
 ```
 
-Requires Docker Desktop (or another local Docker daemon) running. The `docker_image` fixture builds a wheel of the checkout into `seqnado:test`; set `SEQNADO_LAUNCHER_IMAGE` to test an existing image instead. Only `seqnado pipeline` uses the launcher, so the genome-build test is skipped this way. Several rule images are amd64 only (`.github/scripts/check_container_pins.py`), and pipeline runs on Apple Silicon have not been verified.
+Requires Docker Desktop (or another local Docker daemon) running. The `docker_image` fixture builds a wheel of the checkout into `seqnado:test`; set `SEQNADO_LAUNCHER_IMAGE` to test an existing image instead. `seqnado pipeline` and `seqnado genomes build` share the dispatch (`LauncherCommand` and `dispatch_to_launcher`); the genome-build test needs `--run-genome-tests` as well. Several rule images are amd64 only (`.github/scripts/check_container_pins.py`), and pipeline runs on Apple Silicon have not been verified.
 
-The `ld` profile (`seqnado/workflow/envs/profiles/profile_local_docker/`) is the same as `ls` (Apptainer): Docker is only used to provide the Linux host that Apptainer runs on. The launcher needs `--security-opt seccomp=unconfined --device /dev/fuse` and, in the image, Apptainer's underlay mode (Docker Desktop fails with `exec ... invalid argument` on an overlay over a FUSE-mounted SIF).
+The `ld` profile (`seqnado/workflow/envs/profiles/profile_local_docker/`) is the same as `ls` (Apptainer): Docker is only used to provide the Linux host that Apptainer runs on. The launcher needs `--device /dev/fuse`, the seccomp profile in `seqnado/data/seccomp/` (Docker's default plus `mount`, `setns`, `umount2`, `unshare`; see its NOTICE.md) and, in the image, Apptainer's underlay mode (Docker Desktop fails with `exec ... invalid argument` on an overlay over a FUSE-mounted SIF).
 
 ## Installation
 

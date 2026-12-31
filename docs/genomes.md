@@ -26,6 +26,7 @@ The genome build workflow requires **samtools**, **Bowtie2**, and **STAR**. Thes
 - **`--preset ls`** (recommended) — Uses Apptainer/Singularity to provide all tools
 - **`--preset ss`** — On SLURM clusters with Apptainer/Singularity
 - **`--preset lc`** — Local execution with Conda + Apptainer
+- **`--preset ld`** — On macOS, runs Apptainer inside Docker (see [Running on macOS](pipeline.md#running-on-macos))
 - **`--preset le`** (default) — Requires manual installation of dependencies
 
 All examples below include `--preset ls`. If using a different environment, adjust accordingly.

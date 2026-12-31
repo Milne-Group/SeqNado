@@ -1,7 +1,8 @@
-"""Run ``seqnado pipeline --preset ld`` inside the SeqNado launcher image.
+"""Run SeqNado workflow commands with ``--preset ld`` inside the launcher image.
 
 Apptainer does not run on macOS. When the effective preset is ``ld`` and the host
-has neither Apptainer nor Singularity, the ``pipeline`` command re-runs itself in
+has neither Apptainer nor Singularity, ``pipeline`` and ``genomes build`` re-run
+themselves (:class:`LauncherCommand`, :func:`dispatch_to_launcher`) in
 an image that holds SeqNado and Apptainer (``containers/seqnado/Dockerfile``).
 Docker only delivers a Linux host: rules still run in their Apptainer images.
 
@@ -26,8 +27,10 @@ from importlib.metadata import version as package_version
 from pathlib import Path
 from typing import Iterator, Mapping, Sequence
 
+import typer
 import yaml
 from loguru import logger
+from typer.core import TyperCommand
 
 from seqnado.config.configs import UserFriendlyError
 
@@ -40,16 +43,17 @@ VOLUME_ENV = "SEQNADO_LAUNCHER_VOLUME"
 IN_LAUNCHER_ENV = "SEQNADO_IN_LAUNCHER"
 CONTAINER_HOME = "/seqnado-home"
 
+#: Docker's default seccomp profile plus the system calls Apptainer needs to
+#: create user namespaces and mount images (see the NOTICE.md beside it).
+SECCOMP_PROFILE = Path(__file__).resolve().parents[1] / "data" / "seccomp" / "launcher.json"
 #: What Apptainer needs from Docker to run SIF images as an unprivileged user:
-#: user namespaces and mounts (blocked by the default seccomp profile) and FUSE.
-#: No capabilities and no ``--privileged``. Verified on Docker Desktop (engine
-#: 29.10.1, linux/arm64, kernel 7.0.14-linuxkit) with Apptainer 1.6.1: without
-#: seccomp=unconfined the user namespace cannot be created; without /dev/fuse
-#: the SIF cannot be mounted. ``--privileged`` as a non-root user is not needed.
-#: The image also sets ``enable underlay = preferred`` in apptainer.conf.
+#: the profile above and FUSE. No capabilities and no ``--privileged``. Verified
+#: on Docker Desktop (engine 29.10.1, linux/arm64, kernel 7.0.14-linuxkit) with
+#: Apptainer 1.6.1; not verified on amd64. The image also sets
+#: ``enable underlay = preferred`` in apptainer.conf.
 DOCKER_SECURITY_ARGS: tuple[str, ...] = (
     "--security-opt",
-    "seccomp=unconfined",
+    f"seccomp={SECCOMP_PROFILE}",
     "--device",
     "/dev/fuse",
 )
@@ -303,11 +307,14 @@ def _without_nested(mounts: Mounts) -> Mounts:
     return kept
 
 
-def collect_mounts(project: Path, args: Sequence[str]) -> Mounts:
+def collect_mounts(
+    project: Path, args: Sequence[str], writable: Sequence[Path] = ()
+) -> Mounts:
     """Return the paths to mount (at the same place) and whether each is writable.
 
     The project is writable; everything outside it is read-only, apart from
-    linked output directories and a ``--directory`` given by the user.
+    linked output directories, a ``--directory`` given by the user and the
+    ``writable`` directories (which have to exist).
     """
     if _is_wide(project):
         raise UserFriendlyError(
@@ -324,10 +331,26 @@ def collect_mounts(project: Path, args: Sequence[str]) -> Mounts:
         for path in sorted(project.glob(pattern)):
             collector.scan(path)
 
+    outputs = [Path(os.path.abspath(path)) for path in writable]
+    for index, token in enumerate(args):
+        if index and args[index - 1] in ("--directory", "-d"):
+            outputs.append(Path(os.path.abspath(project / Path(token).expanduser())))
+    for output in outputs:
+        real = Path(os.path.realpath(output))
+        # A directory left out of the mounts would lose everything written to it
+        if any(
+            _is_wide(p) or any(p.is_relative_to(d) for d in _IMAGE_DIRS)
+            for p in (output, real)
+        ):
+            raise UserFriendlyError(
+                f"Cannot write to {output} from the launcher: it is your home "
+                "directory, contains it, or is a system directory. Choose a "
+                "subdirectory."
+            )
+        collector.follow(output, writable=True)
+
     for index, token in enumerate(args):
         previous = args[index - 1] if index else ""
-        if previous in ("--directory", "-d"):
-            collector.follow(project / Path(token).expanduser(), writable=True)
         if previous in ("--configfile", "--configfiles", "--workflow-profile"):
             # Relative paths included, so that their contents are read
             path = project / Path(token).expanduser()
@@ -363,18 +386,35 @@ def _user_profile() -> Path | None:
     return profile if profile.is_dir() else None
 
 
-def _home_mounts() -> list[tuple[Path, str]]:
+def _seqnado_dir() -> Path:
+    return Path.home() / ".config" / "seqnado"
+
+
+def _home_mounts(write_config: bool = False) -> list[tuple[Path, str, bool]]:
     """Host config directories that SeqNado looks for under HOME in the launcher."""
     mounts = []
-    seqnado_dir = Path.home() / ".config" / "seqnado"
-    if seqnado_dir.is_dir():
-        mounts.append((seqnado_dir, f"{CONTAINER_HOME}/.config/seqnado"))
+    if _seqnado_dir().is_dir():
+        mounts.append(
+            (_seqnado_dir(), f"{CONTAINER_HOME}/.config/seqnado", write_config)
+        )
     profile = _user_profile()
     if profile:
-        mounts.append(
-            (profile, f"{CONTAINER_HOME}/.config/snakemake/profile_local_docker")
-        )
+        target = f"{CONTAINER_HOME}/.config/snakemake/profile_local_docker"
+        mounts.append((profile, target, False))
     return mounts
+
+
+def _prepare_genome_config() -> None:
+    """Make sure a new genome config written in the launcher reaches the host."""
+    directory = _seqnado_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    config = directory / "genome_config.json"
+    if config.is_symlink() and not os.path.isabs(os.readlink(config)):
+        # It would dangle in the launcher, and be replaced by a new, empty config
+        raise UserFriendlyError(
+            f"{config} is a relative symlink, which the launcher cannot follow. "
+            "Replace it with the file itself or with an absolute symlink."
+        )
 
 
 def _check_mountable(path: str) -> None:
@@ -414,6 +454,7 @@ def build_run_argv(
     identity_dir: Path,
     volume: str,
     tty: bool,
+    write_config: bool = False,
 ) -> list[str]:
     """Build the ``docker run`` command. ``args`` are passed on unchanged."""
     env = {
@@ -438,8 +479,8 @@ def build_run_argv(
         command += ["--mount", _mount_arg(identity_dir / name, f"/etc/{name}", False)]
     for path, writable in mounts.items():
         command += ["--mount", _mount_arg(path, str(path), writable)]
-    for source, target in _home_mounts():
-        command += ["--mount", _mount_arg(source, target, False)]
+    for source, target, writable in _home_mounts(write_config):
+        command += ["--mount", _mount_arg(source, target, writable)]
     for key, value in env.items():
         command += ["-e", f"{key}={value}"]
     command += ["-w", str(project), image, *args]
@@ -560,12 +601,22 @@ def _wait(command: list[str]) -> int:
     return 128 - code if code < 0 else code
 
 
-def launch(args: Sequence[str]) -> int:
-    """Run ``seqnado <args>`` in the launcher image and return its exit code."""
+def launch(
+    args: Sequence[str],
+    writable: Sequence[Path] = (),
+    write_config: bool = False,
+) -> int:
+    """Run ``seqnado <args>`` in the launcher image and return its exit code.
+
+    ``writable`` are output directories outside the project. ``write_config``
+    lets the run update ``~/.config/seqnado`` (the genome config).
+    """
     _require_docker()
     image = resolve_image()
     project = Path.cwd().resolve()
-    mounts = collect_mounts(project, args)
+    if write_config:
+        _prepare_genome_config()
+    mounts = collect_mounts(project, args, writable)
     bind_path(mounts)  # fail on unusable paths before pulling anything
     _ensure_image(image)
     volume = os.environ.get(VOLUME_ENV) or f"seqnado-launcher-{os.getuid()}"
@@ -586,6 +637,7 @@ def launch(args: Sequence[str]) -> int:
             identity_dir=identity,
             volume=volume,
             tty=sys.stdin.isatty() and sys.stdout.isatty(),
+            write_config=write_config,
         )
         logger.debug(shlex.join(command))
         code = _wait(command)
@@ -595,3 +647,63 @@ def launch(args: Sequence[str]) -> int:
         total = info.stdout.strip()
         logger.error(memory_advice(int(total) if total.isdigit() else None))
     return code
+
+
+# ------------------------------ CLI commands ----------------------------------
+
+_ORIGINAL_ARGS = "seqnado.original_args"
+
+
+class LauncherCommand(TyperCommand):
+    """A command that can run in the launcher.
+
+    Keeps the tokens as typed, so that :func:`dispatch_to_launcher` can run the
+    same command there, and reports out-of-memory kills when a run fails there.
+    """
+
+    def parse_args(self, ctx, args):
+        ctx.meta[_ORIGINAL_ARGS] = list(args)
+        return super().parse_args(ctx, args)
+
+    def invoke(self, ctx):
+        try:
+            return super().invoke(ctx)
+        except typer.Exit as exc:
+            if exc.exit_code:
+                report_out_of_memory()
+            raise
+
+
+def dispatch_to_launcher(
+    ctx: typer.Context,
+    preset: str | None,
+    profile: Path | None,
+    *,
+    writable: Sequence[Path] = (),
+    write_config: bool = False,
+) -> None:
+    """Without Apptainer/Singularity, run this ``--preset ld`` command in Docker.
+
+    Returns if the command should run here. Otherwise runs it in the launcher
+    and raises ``typer.Exit`` with its exit code. The command must use
+    ``cls=LauncherCommand``.
+    """
+    if not should_dispatch(preset, profile):
+        return
+
+    names: list[str] = []
+    current = ctx
+    while current.parent is not None:  # the root is the `seqnado` program itself
+        names.insert(0, current.info_name)
+        current = current.parent
+
+    try:
+        code = launch(
+            [*names, *ctx.meta[_ORIGINAL_ARGS]],
+            writable=writable,
+            write_config=write_config,
+        )
+    except UserFriendlyError as exc:
+        logger.error(str(exc))
+        raise typer.Exit(code=1) from exc
+    raise typer.Exit(code=code)

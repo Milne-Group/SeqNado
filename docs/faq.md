@@ -15,7 +15,7 @@ Follow the [Configuration Guide](configuration.md) instructions to create a conf
 
 ### Can I run SeqNado on a Mac?
 
-The pipeline needs Linux containers. Install Docker Desktop and use `seqnado pipeline <assay> --preset ld`; SeqNado then runs Apptainer inside Docker. See [Running on macOS](pipeline.md#running-on-macos), including the limits on Apple Silicon.
+The pipeline needs Linux containers. Install Docker Desktop and use `seqnado pipeline <assay> --preset ld` (and `seqnado genomes build --preset ld` for indices); SeqNado then runs Apptainer inside Docker. See [Running on macOS](pipeline.md#running-on-macos), including the limits on Apple Silicon.
 
 ## Singularity configuration
 

@@ -232,8 +232,15 @@ def _stage_genome(resources: GenomeResources, out_dir: Path, genome_name: str) -
 class TestGenomeBuild:
     """Build indices from pre-staged chr21 test data."""
 
-    def test_build_single_genome(self, tmp_path: Path, seqnado_runner, pytestconfig) -> None:
+    def test_build_single_genome(
+        self, tmp_path: Path, seqnado_runner, pytestconfig, monkeypatch
+    ) -> None:
         """Build bt2, STAR, and faidx indices from chr21 FASTA."""
+        # The build adds its genome to ~/.config/seqnado: not the developer's
+        home = tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+
         preset = pytestconfig.getoption("--preset", default="t")
         resources = GenomeResources.download_resources(
             tmp_path / "test_genomes", "build"
@@ -271,3 +278,4 @@ class TestGenomeBuild:
         assert (genome_dir / "sequence" / f"{GENOME_NAME}.fa.fai").exists()
         assert (genome_dir / "bt2_index" / f"{GENOME_NAME}.1.bt2").exists()
         assert (genome_dir / "STAR_2.7.10b").is_dir()
+        assert GENOME_NAME in (home / ".config/seqnado/genome_config.json").read_text()

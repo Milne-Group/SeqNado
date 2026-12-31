@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # SeqNado macOS launcher: SeqNado + Apptainer, no bioinformatics tools.
-# `seqnado pipeline <assay> --preset ld` runs this image when the host has no
-# Apptainer/Singularity (see seqnado/cli/docker_launcher.py).
+# `seqnado pipeline` and `seqnado genomes build` with `--preset ld` run this
+# image when the host has no Apptainer/Singularity (see seqnado/cli/docker_launcher.py).
 #
 # Build from the repository root, passing the directory that holds exactly one
 # SeqNado wheel as the `wheel` build context:

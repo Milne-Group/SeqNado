@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -273,7 +274,7 @@ def test_out_of_memory_report_inside_launcher(layout, monkeypatch, oom_kills, re
 def test_pipeline_command_passes_original_tokens(layout, monkeypatch):
     seen = []
     monkeypatch.setattr(launcher, "should_dispatch", lambda preset, profile: True)
-    monkeypatch.setattr(launcher, "launch", lambda args: seen.append(args) or 3)
+    monkeypatch.setattr(launcher, "launch", lambda args, **_: seen.append(args) or 3)
     monkeypatch.setattr("seqnado.cli.commands.pipeline.require_snakemake", lambda: None)
     args = ["pipeline", "rna", "--preset", "ld", "-c", "2", "-n", "--config", "a=b c"]
 
@@ -281,3 +282,137 @@ def test_pipeline_command_passes_original_tokens(layout, monkeypatch):
 
     assert result.exit_code == 3, result.output
     assert seen == [args]
+
+
+def test_docker_runs_with_the_packaged_seccomp_profile():
+    option = launcher.DOCKER_SECURITY_ARGS[1]
+    assert option == f"seccomp={launcher.SECCOMP_PROFILE}"
+    assert "--privileged" not in launcher.DOCKER_SECURITY_ARGS
+    assert "--cap-add" not in launcher.DOCKER_SECURITY_ARGS
+    for name in ("LICENSE", "NOTICE.md"):
+        assert (launcher.SECCOMP_PROFILE.parent / name).is_file()
+
+
+def test_seccomp_profile_only_adds_what_apptainer_needs():
+    profile = json.loads(launcher.SECCOMP_PROFILE.read_text())
+    assert profile["defaultAction"] == "SCMP_ACT_ERRNO"
+    unconditional = [
+        rule
+        for rule in profile["syscalls"]
+        if rule["action"] == "SCMP_ACT_ALLOW"
+        and not any(rule.get(key) for key in ("args", "includes", "excludes"))
+    ]
+    assert sorted(unconditional[-1]["names"]) == ["mount", "setns", "umount2", "unshare"]
+    allowed = {name for rule in unconditional for name in rule["names"]}
+    blocked = {"bpf", "keyctl", "perf_event_open", "userfaultfd", "io_uring_setup"}
+    assert not allowed & blocked
+
+
+def test_writable_output_outside_the_project(layout):
+    _, project, external = layout
+    fasta = _file(external / "ref" / "genome.fa")
+    output = external / "built"
+    output.mkdir()
+    mounts = launcher.collect_mounts(
+        project, ["--fasta", str(fasta), "--outdir", str(output)], writable=[output]
+    )
+    assert mounts[output] is True
+    assert mounts[fasta.parent] is False
+
+
+def test_output_through_a_symlink_is_mounted_under_both_names(layout):
+    _, project, external = layout
+    (external / "real").mkdir()
+    link = external / "link"
+    link.symlink_to(external / "real")
+    mounts = launcher.collect_mounts(project, [], writable=[link])
+    assert mounts[link] is True and mounts[external / "real"] is True
+
+
+@pytest.mark.parametrize("output", ["home", "parent", "/etc/genomes"])
+def test_wide_or_system_output_is_refused(layout, output):
+    home, project, _ = layout
+    path = {"home": home, "parent": home.parent}.get(output, Path(output))
+    with pytest.raises(UserFriendlyError, match="Cannot write to"):
+        launcher.collect_mounts(project, [], writable=[path])
+
+
+@pytest.mark.parametrize("write_config", [True, False])
+def test_genome_config_is_writable_only_when_asked(layout, write_config):
+    home, project, _ = layout
+    (home / ".config/seqnado").mkdir(parents=True)
+    command = launcher.build_run_argv(
+        "img", [], project, {project: True}, project, "vol", False, write_config
+    )
+    mount = (
+        f"type=bind,source={home}/.config/seqnado,target=/seqnado-home/.config/seqnado"
+    )
+    assert (mount in command) is write_config
+    assert (f"{mount},readonly" in command) is not write_config
+
+
+def test_new_genome_config_directory_is_created(layout):
+    home, _, _ = layout
+    launcher._prepare_genome_config()
+    assert (home / ".config/seqnado").is_dir()
+
+
+def test_relative_genome_config_symlink_is_refused(layout):
+    home, _, _ = layout
+    (home / ".config/seqnado").mkdir(parents=True)
+    (home / ".config/seqnado/genome_config.json").symlink_to("../../elsewhere.json")
+    with pytest.raises(UserFriendlyError, match="relative symlink"):
+        launcher._prepare_genome_config()
+
+
+@pytest.mark.parametrize(
+    "outdir_args", [[], ["-o", "../external data/new/dir"], ["--outdir=../built"]]
+)
+def test_genomes_build_goes_through_the_launcher(layout, monkeypatch, outdir_args):
+    _, project, _ = layout
+    seen = []
+    monkeypatch.setattr(launcher, "should_dispatch", lambda preset, profile: True)
+    monkeypatch.setattr(
+        launcher, "launch", lambda args, **kwargs: seen.append((args, kwargs)) or 5
+    )
+    monkeypatch.setattr("seqnado.cli.commands.genomes.require_snakemake", lambda: None)
+    args = ["genomes", "build", "-g", "toy", "--preset", "ld", *outdir_args, "-n"]
+
+    result = CliRunner().invoke(app, args)
+
+    assert result.exit_code == 5, result.output
+    (passed, kwargs), = seen
+    assert passed == args
+    assert kwargs["write_config"] is True
+    (outdir,) = kwargs["writable"]
+    expected = outdir_args[-1].removeprefix("--outdir=") if outdir_args else "genome_build"
+    # --outdir has a default fixed when the CLI is imported
+    if outdir_args:
+        assert outdir.resolve() == (project / expected).resolve()
+    else:
+        assert outdir.name == expected
+    assert outdir.is_dir() or not outdir_args
+
+
+@pytest.mark.parametrize("command", [["pipeline", "rna"], ["genomes", "build", "-g", "x"]])
+@pytest.mark.parametrize("options", [["--preset", "ls"], ["--preset", "ld", "--profile", "p"]])
+def test_other_presets_and_profiles_stay_on_the_host(layout, monkeypatch, command, options):
+    monkeypatch.setattr(launcher.shutil, "which", _which("docker", "snakemake"))
+    monkeypatch.setattr(launcher, "launch", lambda *a, **k: pytest.fail("dispatched"))
+    CliRunner().invoke(app, [*command, *options, "-n"])
+
+
+@pytest.mark.parametrize("command", [["pipeline", "rna"], ["genomes", "build", "-g", "x"]])
+def test_launcher_errors_are_reported(layout, monkeypatch, command):
+    def fail(*args, **kwargs):
+        raise UserFriendlyError("no docker here")
+
+    monkeypatch.setattr(launcher, "should_dispatch", lambda preset, profile: True)
+    monkeypatch.setattr(launcher, "launch", fail)
+    for module in ("pipeline", "genomes"):
+        monkeypatch.setattr(
+            f"seqnado.cli.commands.{module}.require_snakemake", lambda: None
+        )
+    result = CliRunner().invoke(app, [*command, "--preset", "ld", "--outdir", "o"]
+                                if command[0] == "genomes" else [*command, "--preset", "ld"])
+    assert result.exit_code == 1

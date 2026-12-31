@@ -8,3 +8,4 @@ include seqnado/init.sh
 global-exclude tests/*
 prune tests
 recursive-include seqnado/workflow/scripts *.sh
+recursive-include seqnado/data/seccomp *

@@ -47,7 +47,7 @@ A new environment needs the plugin again, even if your Snakemake profile is unch
 
 ## macOS
 
-Apptainer does not run on macOS. With [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) installed and running, `seqnado pipeline <assay> --preset ld` runs the pipeline in the SeqNado launcher image (`ghcr.io/milne-group/seqnado:<version>`), which holds SeqNado and Apptainer. The image for your SeqNado version is pulled on first use. See [Running on macOS](pipeline.md#running-on-macos) for what is shared with Docker and for the current limits.
+Apptainer does not run on macOS. With [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) installed and running, `seqnado pipeline <assay> --preset ld` and `seqnado genomes build --preset ld` run in the SeqNado launcher image (`ghcr.io/milne-group/seqnado:<version>`), which holds SeqNado and Apptainer. The image for your SeqNado version is pulled on first use. See [Running on macOS](pipeline.md#running-on-macos) for what is shared with Docker and for the current limits.
 
 ## Initialize after install
 
