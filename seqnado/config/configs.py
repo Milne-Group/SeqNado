@@ -11,6 +11,7 @@ from pydantic import (
     computed_field,
     field_serializer,
     field_validator,
+    model_validator,
 )
 
 from seqnado import (
@@ -696,6 +697,14 @@ class RNAQuantificationConfig(BaseModel, PathValidatorMixin):
     @field_validator("salmon_index")
     def validate_salmon_index(cls, v: str | None, info: ValidationInfo) -> str | None:
         return cls.validate_path_exists(v, "Salmon index path", info)
+
+    @model_validator(mode="after")
+    def require_salmon_index_for_salmon(self) -> "RNAQuantificationConfig":
+        if self.method == QuantificationMethod.SALMON and not self.salmon_index:
+            raise UserFriendlyError(
+                "salmon_index must be provided when the quantification method is 'salmon'."
+            )
+        return self
 
     @field_validator("strandedness")
     def validate_strandedness(cls, v: int) -> int:

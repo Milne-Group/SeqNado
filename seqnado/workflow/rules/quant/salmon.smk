@@ -1,4 +1,5 @@
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested
+from seqnado.workflow.helpers.quant import get_salmon_index
 
 
 rule salmon_counts_paired:
@@ -9,7 +10,7 @@ rule salmon_counts_paired:
         counts=OUTPUT_DIR + "/readcounts/salmon/salmon_{sample}/quant.sf",
         out_dir=temp(directory(OUTPUT_DIR + "/readcounts/salmon/salmon_{sample}"))
     params:
-        index=CONFIG.genome.index.prefix,
+        index=lambda wildcards: get_salmon_index(CONFIG),
         options=str(CONFIG.third_party_tools.salmon.quant.command_line_arguments),
     threads:
         CONFIG.third_party_tools.salmon.quant.threads,
@@ -32,7 +33,7 @@ rule salmon_counts_single:
         counts=OUTPUT_DIR + "/readcounts/salmon/salmon_{sample}/quant.sf",
         out_dir=temp(directory(OUTPUT_DIR + "/readcounts/salmon/salmon_{sample}"))
     params:
-        index=CONFIG.genome.index.prefix,
+        index=lambda wildcards: get_salmon_index(CONFIG),
         options=str(CONFIG.third_party_tools.salmon.quant.command_line_arguments),
     threads: CONFIG.third_party_tools.salmon.quant.threads,
     resources:
