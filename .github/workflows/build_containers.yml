@@ -1,14 +1,23 @@
 name: Build containers
 
 # Builds the rule images in containers/. See containers/README.md.
-# Images are built only at release (called by publish_pypi_release.yml) or by
-# hand. Pull requests just check that a changed image has a new VERSION.
+# Runs only when container files change, at release (called by
+# publish_pypi_release.yml) or by hand, and builds only the images that need it.
 on:
   workflow_dispatch:
   workflow_call:
   pull_request:
     paths:
       - "containers/**"
+  push:
+    branches: [main]
+    paths:
+      - "containers/**"
+
+# A new push to a pull request replaces its running builds.
+concurrency:
+  group: build-containers-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -18,23 +27,8 @@ env:
   SEQNADO_IMAGE_REGISTRY: ghcr.io/milne-group
 
 jobs:
-  check-versions:
-    name: Check image versions
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # HEAD is the merge commit and HEAD^1 the base.
-          fetch-depth: 2
-          persist-credentials: false
-
-      - name: Check that changed images have a new VERSION
-        run: python3 containers/images.py check-versions --base 'HEAD^1'
-
   plan:
     name: Plan
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -47,8 +41,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # On pull requests HEAD is the merge commit and HEAD^1 the base.
+      - name: Check that changed images have a new VERSION
+        if: github.event_name == 'pull_request'
+        run: python3 containers/images.py check-versions --base 'HEAD^1'
+
       # main and releases: every image whose version is not published yet.
-      # Another branch: the images it changes, built and tested only.
+      # Pull requests and other branches: the images they change, not published.
       - name: Plan
         id: plan
         env:
@@ -58,6 +57,8 @@ jobs:
         run: |
           if [ "$PUBLISHES" = true ]; then
             python3 containers/images.py plan
+          elif [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            python3 containers/images.py plan --base 'HEAD^1'
           else
             python3 containers/images.py plan --base "$(git merge-base origin/main HEAD)"
           fi
