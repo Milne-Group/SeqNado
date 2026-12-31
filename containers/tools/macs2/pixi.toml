@@ -1,0 +1,7 @@
+[workspace]
+name = "seqnado-macs2"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+macs2 = "==2.2.9.1"

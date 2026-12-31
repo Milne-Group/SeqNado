@@ -1,0 +1,7 @@
+[workspace]
+name = "seqnado-macs3"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+macs3 = "==3.0.3"

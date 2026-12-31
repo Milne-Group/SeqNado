@@ -1,0 +1,39 @@
+name: Check container updates
+
+# Keeps one issue listing image dependencies with newer releases.
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-container-updates
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List newer releases
+        run: python3 containers/outdated.py > "$RUNNER_TEMP/report.md"
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Container dependency updates
+        run: |
+          number=$(gh issue list --state open --author 'github-actions[bot]' \
+            --limit 200 --json number,title \
+            --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/report.md"
+          elif grep -q '^|' "$RUNNER_TEMP/report.md"; then
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/report.md"
+          fi

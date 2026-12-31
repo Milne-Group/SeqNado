@@ -1,6 +1,6 @@
 # SeqNado
 
-![SeqNado logo](https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/pipeline/seqnado.png){: style="display: block; margin: 0 auto; width: 300px;"}
+![SeqNado logo](https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/core/seqnado.png){: style="display: block; margin: 0 auto; width: 300px;"}
 
 *A Snakemake-based bioinformatics toolkit for analyzing sequencing data from ATAC-seq, ChIP-seq, CUT&Tag, RNA-seq, SNP analysis, Methylation, CRISPR screens, and Micro-Capture-C experiments.*
 

@@ -5,8 +5,8 @@ site_url: https://milne-group.github.io/SeqNado
 
 theme:
   name: material
-  logo: https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/pipeline/seqnado.png
-  favicon: https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/pipeline/seqnado.png
+  logo: https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/core/seqnado.png
+  favicon: https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/core/seqnado.png
   palette:
     # Light mode
     - media: "(prefers-color-scheme: light)"
@@ -154,6 +154,7 @@ nav:
   - Help:
     - Troubleshooting: troubleshooting.md
     - HPC Clusters: cluster_config.md
+    - Container Images (maintainers): containers.md
     - FAQ: faq.md
 
 repo_url: https://github.com/Milne-Group/SeqNado

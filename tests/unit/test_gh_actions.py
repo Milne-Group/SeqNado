@@ -25,7 +25,7 @@ from generate_environments import (
     generate_environment_yml,
     generate_environment_minimal_yml,
     generate_testing_yml,
-    update_pipeline_environment_yml,
+    update_core_pixi_toml,
 )
 
 from update_bioconda_recipe import (
@@ -635,10 +635,6 @@ requirements:
         ("environment.yml", generate_environment_yml),
         ("environment_minimal.yml", generate_environment_minimal_yml),
         ("testing.yml", generate_testing_yml),
-        (
-            "containers/pipeline/environment_pipeline.yml",
-            update_pipeline_environment_yml,
-        ),
     ],
 )
 def test_committed_environment_files_match_pyproject(tmp_path, filename, generate):
@@ -650,3 +646,59 @@ def test_committed_environment_files_match_pyproject(tmp_path, filename, generat
     assert yaml.safe_load(committed.read_text()) == yaml.safe_load(
         (tmp_path / filename).read_text()
     )
+
+
+CORE_PIXI_TOML = Path(__file__).parents[2] / "containers/core/pixi.toml"
+
+
+@pytest.mark.unit
+def test_committed_core_pixi_toml_matches_pyproject(tmp_path):
+    """If this fails, run: python .github/scripts/generate_environments.py"""
+    core_deps, _, py_req = parse_pyproject()
+    copy = tmp_path / "pixi.toml"
+    copy.write_text(CORE_PIXI_TOML.read_text())
+
+    update_core_pixi_toml(core_deps, py_req, copy)
+
+    assert copy.read_text() == CORE_PIXI_TOML.read_text()
+
+
+@pytest.mark.unit
+def test_core_pixi_toml_sync_rewrites_only_marked_blocks(tmp_path):
+    manifest = tmp_path / "pixi.toml"
+    manifest.write_text(CORE_PIXI_TOML.read_text())
+
+    update_core_pixi_toml(
+        ["numpy>=2,<=2.4.6", "snakemake>=9", "pybtex", "wget<=3.2", "tracknado>=0.3"],
+        ">=3.11",
+        manifest,
+    )
+    data = tomllib.loads(manifest.read_text())
+
+    assert data["dependencies"]["numpy"] == ">=2,<=2.4.6"
+    assert data["dependencies"]["snakemake-minimal"] == ">=9"
+    assert data["dependencies"]["pybtex"] == "*"
+    assert data["dependencies"]["python-wget"] == "<=3.2"
+    assert data["dependencies"]["wget"].startswith("==")  # GNU wget, hand-set
+    assert data["dependencies"]["samtools"].startswith("==")
+    assert data["pypi-dependencies"] == {"tracknado": ">=0.3"}
+
+
+@pytest.mark.unit
+def test_core_pixi_toml_sync_requires_markers(tmp_path):
+    manifest = tmp_path / "pixi.toml"
+    manifest.write_text("[dependencies]\n")
+
+    with pytest.raises(ValueError, match="marker"):
+        update_core_pixi_toml(["pybtex"], ">=3.11", manifest)
+
+
+@pytest.mark.unit
+def test_environment_file_is_not_rewritten_when_unchanged(tmp_path):
+    output = tmp_path / "environment.yml"
+    generate_environment_yml(["pybtex"], ">=3.11", output)
+    os.utime(output, ns=(0, 0))
+
+    generate_environment_yml(["pybtex"], ">=3.11", output)
+
+    assert output.stat().st_mtime_ns == 0

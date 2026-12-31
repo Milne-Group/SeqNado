@@ -1,0 +1,7 @@
+[workspace]
+name = "seqnado-mageck"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+mageck = "==0.5.9.5"
