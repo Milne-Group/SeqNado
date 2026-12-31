@@ -1,6 +1,7 @@
 """Helper functions for quantification workflows."""
 
 from seqnado.config import SeqnadoConfig
+from seqnado.config.configs import UserFriendlyError
 from seqnado.inputs.fastq import FastqCollection, FastqCollectionForIP
 from seqnado.inputs.grouping import SampleGroup, SampleGroupings
 from pathlib import Path
@@ -101,3 +102,21 @@ def correct_featurecounts_options_for_peaks(
         options = options.add_include("-p")
 
     return str(options)
+
+
+def get_salmon_index(config: SeqnadoConfig) -> str:
+    """
+    Return the Salmon index configured as `rna_quantification.salmon_index`.
+
+    Salmon must use its own index, not the genome aligner index (STAR/Bowtie2).
+    Raises UserFriendlyError if no index was configured, so that workflows which
+    never run Salmon (e.g. featureCounts) are unaffected.
+    """
+    rna_quantification = getattr(config.assay_config, "rna_quantification", None)
+    salmon_index = getattr(rna_quantification, "salmon_index", None)
+    if not salmon_index:
+        raise UserFriendlyError(
+            "Salmon quantification was requested but no salmon_index is configured. "
+            "Set rna_quantification.salmon_index to a Salmon index path."
+        )
+    return str(salmon_index)
