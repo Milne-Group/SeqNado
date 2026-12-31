@@ -9,7 +9,9 @@ from typing import List, Optional
 
 import typer
 from loguru import logger
+from typer.core import TyperCommand
 
+from seqnado.cli import docker_launcher
 from seqnado.cli.app_instance import app
 from seqnado.cli.autocomplete import assay_autocomplete
 from seqnado.cli.snakemake_builder import SnakemakeCommandBuilder
@@ -23,6 +25,7 @@ from seqnado.cli.utils import (
     verbose_option,
     preset_option,
 )
+from seqnado.config.configs import UserFriendlyError
 from seqnado.utils import (
     resolve_profile_path,
     extract_cores_from_options,
@@ -34,6 +37,17 @@ def _ensure_default_snakemake_flag(options: List[str], flag: str) -> List[str]:
     if flag in options:
         return options
     return [flag, *options]
+
+
+_ORIGINAL_ARGS = "seqnado.original_args"
+
+
+class _PipelineCommand(TyperCommand):
+    """Keep the tokens as typed, for running the same command in the launcher."""
+
+    def parse_args(self, ctx, args):
+        ctx.meta[_ORIGINAL_ARGS] = list(args)
+        return super().parse_args(ctx, args)
 
 
 def _run_benchmark_after_success(verbose: bool) -> None:
@@ -148,6 +162,8 @@ def _run_multiomics_pipeline(
             # Final working directory setup and execution
             cwd = str(Path(".").resolve())
             exit_code = builder.run(cwd, print_cmd=print_cmd)
+            if exit_code != 0:
+                docker_launcher.report_out_of_memory()
             return exit_code
             
     except typer.Exit:
@@ -158,6 +174,7 @@ def _run_multiomics_pipeline(
 
 
 @app.command(
+    cls=_PipelineCommand,
     help="Run the data processing pipeline for ASSAY (Snakemake under the hood). Any additional arguments are passed to Snakemake (e.g., `seqnado pipeline rna -n` for dry-run, `--unlock`, etc.).",
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
@@ -282,6 +299,15 @@ def pipeline(
         else:
             logger.info("clean_symlinks requested but no assay specified; skipping.")
 
+    # Without Apptainer/Singularity (macOS), --preset ld runs in the launcher image
+    if docker_launcher.should_dispatch(preset, profile):
+        try:
+            exit_code = docker_launcher.launch(["pipeline", *ctx.meta[_ORIGINAL_ARGS]])
+        except UserFriendlyError as exc:
+            logger.error(str(exc))
+            raise typer.Exit(code=1) from exc
+        raise typer.Exit(code=exit_code)
+
     pkg_root_trav = _pkg_traversable("seqnado")
 
     # Dispatch to multiomics if detected
@@ -352,6 +378,8 @@ def pipeline(
             exit_code = builder.run(cwd, print_cmd=print_cmd)
             if exit_code == 0:
                 _run_benchmark_after_success(verbose)
+            else:
+                docker_launcher.report_out_of_memory()
             raise typer.Exit(code=exit_code)
     except typer.Exit:
         raise

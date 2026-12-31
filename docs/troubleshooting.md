@@ -110,6 +110,32 @@ Then re-run `seqnado init`.
 
 ---
 
+## macOS launcher (`--preset ld`)
+
+### Cannot reach the Docker daemon
+
+Start Docker Desktop, wait until it reports that it is running, and try again. `docker version` should print both a client and a server section.
+
+### No launcher image for a development version
+
+Only releases have a published image. From a checkout of the same code:
+
+```bash
+uv build --wheel --out-dir dist/launcher .
+docker build -f containers/seqnado/Dockerfile --build-context wheel=dist/launcher -t seqnado:candidate .
+export SEQNADO_LAUNCHER_IMAGE=seqnado:candidate
+```
+
+`dist/launcher` must hold exactly one SeqNado wheel.
+
+### A file cannot be found inside the run
+
+Only the paths listed under [Running on macOS](pipeline.md#running-on-macos) are shared. Add `-v` to see each mount. A path mentioned only inside a script or an unusual config file can be shared by linking to it from the project directory. If Docker reports that a mount was denied, add the folder under *Settings > Resources > File sharing*.
+
+### A process is killed or STAR runs out of memory
+
+Docker Desktop runs containers in a virtual machine with its own memory limit. Raise it under *Settings > Resources > Memory*, then apply and restart; `docker info` shows the current total. STAR needs about as much memory as the size of its index, around 30 GB for a full human genome. Fewer cores (`-c`) also lowers peak memory.
+
 ## Genome Setup (`seqnado genomes`)
 
 ### No Bowtie2 index files found

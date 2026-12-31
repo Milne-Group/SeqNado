@@ -6,23 +6,10 @@ from pathlib import Path
 import pytest
 
 _REPO_ROOT = Path(__file__).parent.parent
-_DOCKER_IMAGE = "seqnado-devcontainer:test"
-# Python for the in-container seqnado venv. Pinned because the image's system
-# Python can be newer than some dependencies publish wheels for (e.g.
-# `immutables` has none for 3.14, and the image has no Python headers to build it).
-_VENV_PYTHON = "3.12"
-# The venv volume holds one venv per Python version plus the uv-managed Python
-# it links to, so both survive between container runs.
-_VENV_ROOT = "/tmp/seqnado_venv"
-_VENV_PATH = f"{_VENV_ROOT}/py{_VENV_PYTHON}"
-_UV_PYTHON_DIR = f"{_VENV_ROOT}/python"
-_APPTAINER_CACHE_PATH = "/apptainer-cache"
-# Named Docker volumes persisting the Apptainer image cache and the seqnado
-# venv between runs, mapped to their mount points inside the container.
-_DOCKER_VOLUMES = {
-    "seqnado-apptainer-cache": _APPTAINER_CACHE_PATH,
-    "seqnado-test-venv": _VENV_ROOT,
-}
+# Launcher image built from the checkout for --preset=ld without Apptainer. Set
+# SEQNADO_LAUNCHER_IMAGE to test an image that already exists instead.
+_DOCKER_IMAGE = "seqnado:test"
+_DOCKER_VOLUME = "seqnado-test-launcher"
 _DOCKER_FALLBACK_PRESET = "ld"
 
 
@@ -216,15 +203,13 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
 
 
 @pytest.fixture(scope="session")
-def docker_image(pytestconfig):
-    """Build the devcontainer Docker image once per session (for --preset=ld on Mac).
+def docker_image(pytestconfig, tmp_path_factory):
+    """Build a launcher image holding a wheel of this checkout, once per session.
 
-    The image is only built when --preset=ld is specified and Apptainer is not
-    available locally (i.e. macOS without Apptainer).
+    Only used with --preset=ld when Apptainer is not available locally (macOS).
     """
     preset = pytestconfig.getoption("--preset", default="t")
-    apptainer_available = _has_apptainer_runtime()
-    if preset != "ld" or apptainer_available:
+    if preset != _DOCKER_FALLBACK_PRESET or _has_apptainer_runtime():
         return None
 
     if not _has_docker_runtime():
@@ -241,113 +226,42 @@ def docker_image(pytestconfig):
         if context.returncode == 0 and context.stdout.strip():
             os.environ["DOCKER_HOST"] = context.stdout.strip()
 
-    result = subprocess.run(
+    if os.environ.get("SEQNADO_LAUNCHER_IMAGE"):
+        return os.environ["SEQNADO_LAUNCHER_IMAGE"]
+
+    wheel_dir = tmp_path_factory.mktemp("launcher-wheel")
+    for command in (
+        ["uv", "build", "--wheel", "--out-dir", str(wheel_dir), str(_REPO_ROOT)],
         [
             "docker", "build",
-            "--platform", "linux/amd64",
+            "-f", str(_REPO_ROOT / "containers" / "seqnado" / "Dockerfile"),
+            "--build-context", f"wheel={wheel_dir}",
             "-t", _DOCKER_IMAGE,
-            "-f", str(_REPO_ROOT / ".devcontainer" / "Dockerfile"),
             str(_REPO_ROOT),
         ],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        pytest.fail(f"Failed to build Docker image:\n{result.stderr}")
-
-    # Docker creates new named volumes owned by root, but the image runs as an
-    # unprivileged user, so hand the volume mount points over to that user.
-    volume_args = [arg for name, path in _DOCKER_VOLUMES.items() for arg in ("-v", f"{name}:{path}")]
-    result = subprocess.run(
-        [
-            "docker", "run", "--rm",
-            "--platform", "linux/amd64",
-            *volume_args,
-            "--entrypoint", "bash",
-            "--user", "root",
-            _DOCKER_IMAGE,
-            "-c",
-            f'owner="$(id -u seqnado_user):$(id -g seqnado_user)" '
-            f"&& mkdir -p {_APPTAINER_CACHE_PATH}/tmp "
-            f'&& chown "$owner" {" ".join(_DOCKER_VOLUMES.values())} {_APPTAINER_CACHE_PATH}/tmp',
-        ],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        pytest.fail(f"Failed to prepare Docker volumes:\n{result.stderr}")
+    ):
+        result = subprocess.run(command, capture_output=True, text=True)
+        if result.returncode != 0:
+            pytest.fail(f"{command[0]} {command[1]} failed:\n{result.stderr}")
     return _DOCKER_IMAGE
 
 
-def _home_env_args(mounted_root: Path) -> list[str]:
-    """Forward HOME into the container when it lives under a mounted path."""
-    home = os.environ.get("HOME")
-    if home and Path(home).resolve().is_relative_to(mounted_root):
-        return ["-e", f"HOME={Path(home).resolve()}"]
-    return []
-
-
 @pytest.fixture
-def seqnado_runner(pytestconfig, docker_image, tmp_path_factory):
+def seqnado_runner(pytestconfig, docker_image, monkeypatch):
     """Return a function that runs a seqnado command.
 
-    With --preset=ld and no local Apptainer, each call is routed through
-    ``docker run`` using the pre-built devcontainer image.  ``cwd`` and the
-    repo root are mounted at their exact host paths so that absolute paths
-    embedded in config files remain valid inside the container.
+    Commands run on the host. With --preset=ld and no local Apptainer,
+    ``seqnado pipeline`` starts the launcher itself, so the test goes through
+    the same entry point as a user on macOS.
     """
-    preset = pytestconfig.getoption("--preset", default="t")
-    apptainer_available = _has_apptainer_runtime()
-    use_docker = preset == "ld" and not apptainer_available and docker_image is not None
-
-    # Test data (genome, FASTQs) lives in pytest's base temp dir beside each
-    # run directory, so mount the whole base temp dir, not just ``cwd``.
-    base_temp = tmp_path_factory.getbasetemp().resolve()
+    if docker_image is not None:
+        monkeypatch.setenv("SEQNADO_LAUNCHER_IMAGE", docker_image)
+        monkeypatch.setenv("SEQNADO_LAUNCHER_VOLUME", _DOCKER_VOLUME)
 
     def run(cmd, cwd, **kwargs):
-        cwd = Path(cwd).resolve()
-        if not use_docker:
-            return subprocess.run(cmd, cwd=cwd, **kwargs)
-
-        # Install seqnado into a persistent venv volume (created on first call).
-        install = (
-            f"export UV_PYTHON_INSTALL_DIR={_UV_PYTHON_DIR} "
-            f"&& ({_VENV_PATH}/bin/python -V >/dev/null 2>&1 "
-            f"|| uv venv --clear --python {_VENV_PYTHON} {_VENV_PATH}) "
-            f"&& . {_VENV_PATH}/bin/activate "
-            # Editable, matching how developers run the pipeline.
-            f"&& uv pip install -q -e {_REPO_ROOT}"
-        )
-        # The container has real Apptainer, so run the test profile there: the
-        # pipeline helpers add the test-data bind mounts to `profile_test` only.
-        cmd = [str(a) for a in cmd]
-        for i, arg in enumerate(cmd[:-1]):
-            if arg == "--preset" and cmd[i + 1] == _DOCKER_FALLBACK_PRESET:
-                cmd[i + 1] = "t"
-        seqnado_cmd = " ".join(cmd)
-
-        docker_cmd = [
-            "docker", "run", "--rm",
-            "--privileged",
-            "--platform", "linux/amd64",
-            # Mount cwd and repo at identical paths — keeps all absolute
-            # references in config files and Apptainer bind-args valid
-            "-v", f"{base_temp}:{base_temp}",
-            *([] if cwd.is_relative_to(base_temp) else ["-v", f"{cwd}:{cwd}"]),
-            "-v", f"{_REPO_ROOT}:{_REPO_ROOT}",
-            # Persist the Apptainer image cache and seqnado venv between runs
-            *[arg for name, path in _DOCKER_VOLUMES.items() for arg in ("-v", f"{name}:{path}")],
-            "-e", f"APPTAINER_CACHEDIR={_APPTAINER_CACHE_PATH}",
-            "-e", f"APPTAINER_TMPDIR={_APPTAINER_CACHE_PATH}/tmp",
-            "-e", f"SINGULARITY_CACHEDIR={_APPTAINER_CACHE_PATH}",
-            "-e", f"SINGULARITY_TMPDIR={_APPTAINER_CACHE_PATH}/tmp",
-            # Pipeline fixtures point HOME at the run directory, where `seqnado
-            # init` installs the profiles (incl. the bind-patched profile_test).
-            *_home_env_args(base_temp),
-            "-w", str(cwd),
-            docker_image,
-            "bash", "-c", f"{install} && {seqnado_cmd}",
-        ]
-        return subprocess.run(docker_cmd, **kwargs)
+        cmd = [str(arg) for arg in cmd]
+        if docker_image is not None and cmd[1] != "pipeline":
+            pytest.skip("Without Apptainer, only `seqnado pipeline` runs in Docker")
+        return subprocess.run(cmd, cwd=Path(cwd).resolve(), **kwargs)
 
     return run
