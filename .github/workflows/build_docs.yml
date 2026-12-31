@@ -15,7 +15,7 @@ jobs:
           python-version: "3.12"
       - id: cache-id
         run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_OUTPUT
-      - uses: actions/cache@v3
+      - uses: actions/cache@v6
         with:
           key: mkdocs-material-${{ steps.cache-id.outputs.cache_id }}
           path: .cache
