@@ -125,7 +125,7 @@ uv run pytest tests/pipeline/test_pipelines.py::test_pipeline \
   --run-pipeline --preset ld --assays chip --cores 2 -vv -s
 ```
 
-Requires Docker Desktop (or another local Docker daemon) running. The `docker_image` fixture builds a wheel of the checkout into `seqnado:test`; set `SEQNADO_LAUNCHER_IMAGE` to test an existing image instead. `seqnado pipeline` and `seqnado genomes build` share the dispatch (`LauncherCommand` and `dispatch_to_launcher`); the genome-build test needs `--run-genome-tests` as well. Several rule images are amd64 only (`.github/scripts/check_container_pins.py`), and pipeline runs on Apple Silicon have not been verified.
+Requires Docker Desktop (or another local Docker daemon) running. The `docker_image` fixture builds a wheel of the checkout into `seqnado:test`; set `SEQNADO_LAUNCHER_IMAGE` to test an existing image instead. `seqnado pipeline` and `seqnado genomes build` share the dispatch (`LauncherCommand` and `dispatch_to_launcher`); the genome-build test needs `--run-genome-tests` as well. The QuantNado and mcc-peaks images are amd64 only (`AMD64_ONLY_CONTAINERS` in `seqnado/containers.py`), so tests that create a dataset or call MCC peaks stop early on Apple Silicon.
 
 The `ld` profile (`seqnado/workflow/envs/profiles/profile_local_docker/`) is the same as `ls` (Apptainer): Docker is only used to provide the Linux host that Apptainer runs on. The launcher needs `--device /dev/fuse`, the seccomp profile in `seqnado/data/seccomp/` (Docker's default plus `mount`, `setns`, `umount2`, `unshare`; see its NOTICE.md) and, in the image, Apptainer's underlay mode (Docker Desktop fails with `exec ... invalid argument` on an overlay over a FUSE-mounted SIF).
 
@@ -150,7 +150,8 @@ seqnado init
 - **Resource scaling**: set `SCALE_RESOURCES` env variable
 - **Sample grouping keys**: `normalisation_groups`, `consensus_groups`, `condition_groups`
 - Input files are **symlinked** into the project directory to avoid duplication
-- Rules get their software from a `container:` image, not a `conda:` env (no rule uses `conda:`)
+- Rules get their software from a `container:` image, not a `conda:` env (no rule uses `conda:`). Most run in `SEQNADO_CORE` (SeqNado-built `seqnado-*` images are published under `ghcr.io/milne-group`); R and Quarto are only in `SEQNADO_R`, and MACS2/3, LanceOtron, MAGeCK, MEME and sra-tools each have their own image
+- Images without an arm64 build are listed in `AMD64_ONLY_CONTAINERS` (`seqnado/containers.py`); an arm64 run that selects one fails before any job runs
 
 ## Best Practices
 
@@ -167,7 +168,7 @@ rule my_rule:
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log:    OUTPUT_DIR + "/logs/my_rule/{sample}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/my_rule/{sample}.tsv"
     message: "Running my_rule for {wildcards.sample}"

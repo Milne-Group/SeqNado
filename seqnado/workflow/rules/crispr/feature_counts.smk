@@ -13,7 +13,7 @@ rule feature_counts:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=3, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/readcounts/featurecounts/featurecounts.log",
     benchmark: OUTPUT_DIR + "/.benchmark/readcounts/featurecounts/featurecounts.tsv",
     message: "Counting features using featureCounts",

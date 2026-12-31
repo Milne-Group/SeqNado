@@ -40,7 +40,7 @@ rule deseq2_report_rnaseq:
     benchmark:
         OUTPUT_DIR + "/.benchmark/deseq2/deseq2.tsv"
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_R
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
@@ -67,7 +67,7 @@ rule deseq2_params:
     benchmark:
         OUTPUT_DIR + "/.benchmark/deseq2/deseq2_params.tsv"
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(
             initial_value=1, attempts=attempt, scale=SCALE_RESOURCES

@@ -19,7 +19,7 @@ if CONFIG.third_party_tools.homer is not None:
                 ".bigWig", ".ucsc.bigWig"
             ),
         container:
-            CONTAINERS.SEQNADO_PIPELINE
+            CONTAINERS.SEQNADO_CORE
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(
                 initial_value=4, attempts=attempt, scale=SCALE_RESOURCES
@@ -62,7 +62,7 @@ if CONFIG.third_party_tools.deeptools is not None:
             ),
         threads: CONFIG.third_party_tools.deeptools.bam_coverage.threads
         container:
-            CONTAINERS.SEQNADO_PIPELINE
+            CONTAINERS.SEQNADO_CORE
         log:
             OUTPUT_DIR + "/logs/pileups/deeptools/" + DataScalingTechnique.PER_SAMPLE.value + "/{sample}.log",
         benchmark:
@@ -165,7 +165,7 @@ rule fragment_bedgraph:
             initial_value=4, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/bedgraphs/{sample}.log",
     benchmark:

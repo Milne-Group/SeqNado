@@ -473,15 +473,15 @@ def check_tool_available(tool_name: str, subcommand: Optional[str] = None) -> bo
 
 def get_seqnado_container_uri() -> Optional[str]:
     """
-    Return the pinned URI of the main SeqNado pipeline container.
+    Return the pinned URI of the main SeqNado core container.
 
     Returns:
         Container URI string (e.g.
-        "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:...")
+        "oras://ghcr.io/milne-group/seqnado-core:1.0.0")
     """
-    from seqnado.containers import SEQNADO_PIPELINE
+    from seqnado.containers import SEQNADO_CORE
 
-    return SEQNADO_PIPELINE
+    return SEQNADO_CORE
 
 
 def is_apptainer_available() -> bool:

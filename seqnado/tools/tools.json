@@ -1,5 +1,5 @@
 {
-    "updated": "2026-02-13",
+    "updated": "2026-12-31",
     "tools": {
         "apptainer": {
             "display_name": "Apptainer",
@@ -17,9 +17,9 @@
             "description": "Tools for BCF/VCF format variant files",
             "command": "bcftools",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "samtools",
-            "version": "1.22"
+            "version": "1.21"
         },
         "bedtools": {
             "display_name": "BEDTools",
@@ -27,7 +27,7 @@
             "description": "Tools for genomic arithmetic and feature analysis",
             "command": "bedtools",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "bedtools",
             "version": "2.31.1"
         },
@@ -37,7 +37,7 @@
             "description": "Convert BED format files to compressed BigBed format",
             "command": "bedToBigBed",
             "category": "Utilities",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "ucsc-tools",
             "version": "482"
         },
@@ -67,7 +67,7 @@
             "description": "Fast and sensitive read mapping to large genomes",
             "command": "bowtie2",
             "category": "Alignment",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "bowtie2",
             "version": "2.5.4"
         },
@@ -87,7 +87,7 @@
             "description": "Remove adapter sequences from sequencing reads",
             "command": "cutadapt",
             "category": "Preprocessing",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "cutadapt",
             "version": "5.1"
         },
@@ -97,7 +97,7 @@
             "description": "Tools for processing and visualizing deep sequencing data",
             "command": "deeptools",
             "category": "Visualization",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "deeptools",
             "subcommands": [
                 "bamCoverage",
@@ -116,9 +116,9 @@
             "description": "Fast extraction of sequences from SRA files",
             "command": "fasterq-dump",
             "category": "Download",
-            "container": "docker://quay.io/biocontainers/sra-tools:3.0.10--h9f5acd7_0",
+            "container": "docker://ghcr.io/milne-group/seqnado-sra-tools:3.2.1-0",
             "citation": "sra-toolkit",
-            "version": "3.0.10"
+            "version": "3.2.1"
         },
         "fastq-screen": {
             "display_name": "FastQ Screen",
@@ -126,7 +126,7 @@
             "description": "Screen sequencing reads against a set of databases",
             "command": "fastq_screen",
             "category": "Quality Control",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "fastq-screen",
             "version": "0.16.0"
         },
@@ -136,7 +136,7 @@
             "description": "Quality control for high-throughput sequencing data",
             "command": "fastqc",
             "category": "Quality Control",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "fastqc",
             "version": "0.12.1"
         },
@@ -146,7 +146,7 @@
             "description": "Count reads overlapping genomic features (genes/exons)",
             "command": "featureCounts",
             "category": "Quantification",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "featurecounts",
             "version": "2.1.1"
         },
@@ -156,19 +156,19 @@
             "description": "Identify genomic peaks in ChIP-seq or ATAC-seq data (HOMER)",
             "command": "findPeaks",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "homer",
             "version": "5.1"
         },
-        "flash": {
-            "display_name": "FLASH",
+        "flash2": {
+            "display_name": "FLASH2",
             "usage": "Merge overlapping paired-end reads",
-            "description": "Fast length adjustment of short reads (FLASH) to improve genome assemblies",
-            "command": "flash",
+            "description": "Merging of overlapping paired-end reads (FLASH2, a fork of FLASH)",
+            "command": "flash2",
             "category": "Preprocessing",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "flash",
-            "version": "1.2.11"
+            "version": "2.2.00"
         },
         "homer": {
             "display_name": "HOMER",
@@ -176,7 +176,7 @@
             "description": "Tools for ChIP-seq, DNase-seq, and other genomic analysis",
             "command": "homer",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "homer",
             "subcommands": [
                 "makeTagDirectory",
@@ -191,7 +191,7 @@
             "description": "Peak caller for high-resolution chromatin analysis",
             "command": "lanceotron",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_ml_cpu@sha256:065f77bba773f15130aef1c30f020b5fdadbfd58decd7dbbf92c81ef2fe4857c",
+            "container": "docker://ghcr.io/milne-group/seqnado-lanceotron:1.2.7-0",
             "citation": "lanceotron",
             "version": "1.2.7"
         },
@@ -199,11 +199,21 @@
             "display_name": "MACS2",
             "usage": "Peak calling for ChIP-seq and ATAC-seq",
             "description": "Model-based analysis of ChIP-Seq data",
-            "command": "macs",
+            "command": "macs2",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-macs2:2.2.9.1-0",
             "citation": "macs",
             "version": "2.2.9.1"
+        },
+        "macs3": {
+            "display_name": "MACS3",
+            "usage": "Peak calling for ChIP-seq and ATAC-seq",
+            "description": "Model-based analysis of ChIP-Seq data",
+            "command": "macs3",
+            "category": "Analysis",
+            "container": "docker://ghcr.io/milne-group/seqnado-macs3:3.0.3-0",
+            "citation": "macs",
+            "version": "3.0.3"
         },
         "mccnado": {
             "display_name": "MCCNado",
@@ -221,7 +231,7 @@
             "description": "Model-based Analysis of Genome-wide CRISPR-Cas9 Knockout data",
             "command": "mageck",
             "category": "Analysis",
-            "container": "docker://quay.io/biocontainers/mageck:0.5.9.5--py310h184ae93_8",
+            "container": "docker://ghcr.io/milne-group/seqnado-mageck:0.5.9.5-0",
             "citation": "mageck",
             "version": "0.5.9.5"
         },
@@ -231,7 +241,7 @@
             "description": "Prepare and organize ChIP-seq tag directories (HOMER)",
             "command": "makeTagDirectory",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "homer",
             "version": "5.1"
         },
@@ -241,7 +251,7 @@
             "description": "MEME Suite motif discovery and analysis tools",
             "command": "meme-chip",
             "category": "Analysis",
-            "container": "docker://quay.io/biocontainers/meme:5.5.9--pl5321h1ca524f_0",
+            "container": "docker://ghcr.io/milne-group/seqnado-meme:5.5.9-0",
             "citation": "meme",
             "version": "5.5.9"
         },
@@ -251,7 +261,7 @@
             "description": "Tools for analyzing DNA methylation from bisulfite sequencing data",
             "command": "MethylDackel",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "methyldackel",
             "version": "0.6.1"
         },
@@ -261,7 +271,7 @@
             "description": "Fast pairwise sequence alignment tool",
             "command": "minimap2",
             "category": "Alignment",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "minimap2",
             "version": "2.30"
         },
@@ -271,7 +281,7 @@
             "description": "Aggregate quality control reports from multiple QC tools",
             "command": "multiqc",
             "category": "Reporting",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "multiqc",
             "version": "1.31"
         },
@@ -281,7 +291,7 @@
             "description": "Parallel gzip compression utility",
             "command": "pigz",
             "category": "Utilities",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "pigz",
             "version": "2.8"
         },
@@ -291,7 +301,7 @@
             "description": "Tools for manipulating high-throughput sequencing data and formats",
             "command": "picard",
             "category": "Alignment",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "picard",
             "version": "3.4.0"
         },
@@ -311,7 +321,7 @@
             "description": "Quality assessment tool for next-generation sequencing data",
             "command": "qualimap",
             "category": "Quality Control",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "qualimap",
             "version": "2.3"
         },
@@ -321,9 +331,9 @@
             "description": "Scientific and technical publishing system for reports",
             "command": "quarto",
             "category": "Reporting",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-r:1.0.0",
             "citation": "quarto",
-            "version": "1.8.25"
+            "version": "1.9.38"
         },
         "quantnado": {
             "display_name": "QuantNado",
@@ -341,7 +351,7 @@
             "description": "Quantification of gene expression from RNA-seq data",
             "command": "salmon",
             "category": "Quantification",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "salmon",
             "version": "1.10.3"
         },
@@ -351,9 +361,9 @@
             "description": "Tools for interacting with SAM/BAM format files",
             "command": "samtools",
             "category": "Alignment",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "samtools",
-            "version": "1.22.1"
+            "version": "1.21"
         },
         "seacr": {
             "display_name": "SEACR",
@@ -361,7 +371,7 @@
             "description": "Sparse enrichment analysis for CUT&RUN",
             "command": "SEACR",
             "category": "Analysis",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "seacr",
             "version": "1.3"
         },
@@ -381,7 +391,7 @@
             "description": "Ultrafast universal RNA-seq aligner",
             "command": "STAR",
             "category": "Alignment",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "star",
             "version": "2.7.11b"
         },
@@ -391,7 +401,7 @@
             "description": "High-performance read alignment, quantification and mutation discovery",
             "command": "featureCounts",
             "category": "Quantification",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "subread",
             "version": "2.1.1"
         },
@@ -401,7 +411,7 @@
             "description": "Python library to work with track hubs",
             "command": "trackhub",
             "category": "Visualization",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "trackhub",
             "version": "1.0"
         },
@@ -421,7 +431,7 @@
             "description": "Wrapper around Cutadapt and FastQC for quality and adapter trimming",
             "command": "trim_galore",
             "category": "Preprocessing",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "trimgalore",
             "version": "0.6.10"
         },
@@ -431,7 +441,7 @@
             "description": "UCSC genome browser command-line utilities",
             "command": "bedGraphToBigWig",
             "category": "Utilities",
-            "container": "oras://ghcr.io/alsmith151/seqnado_pipeline@sha256:af68bf364e6a507d81c1e98c2b159704404e3aa955f65bd1fecba87888bd74ae",
+            "container": "docker://ghcr.io/milne-group/seqnado-core:1.0.0",
             "citation": "ucsc-tools",
             "version": "482"
         }

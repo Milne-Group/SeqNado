@@ -41,7 +41,7 @@ if CONFIG.shift_for_tn5_insertion:
         resources:
             mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
             runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.SEQNADO_CORE
         log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_atac_shift_sort.log",
         benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_atac_shift.tsv",
         message: "Sorting and indexing shifted ATAC-seq alignments for sample {wildcards.sample}",
@@ -68,7 +68,7 @@ else:
             read_log=read_log_shared_path(OUTPUT_DIR, "{sample}"),
             count_flags=lambda wildcards: get_read_count_flags(wildcards, INPUT_FILES),
         threads: 1
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.SEQNADO_CORE
         log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_atac_shift.log",
         benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_atac_shift.tsv",
         message: "Skipping ATAC-seq shift for sample {wildcards.sample}",

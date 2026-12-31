@@ -59,7 +59,7 @@ rule minimap2_to_viewpoints:
     threads: 4
     resources:
         mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/aligned/to_viewpoints/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/to_viewpoints/{sample}.tsv",
     message: "Aligning reads to viewpoints for sample {wildcards.sample}",

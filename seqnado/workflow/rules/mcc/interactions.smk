@@ -23,7 +23,7 @@ use rule bam_sort_by_qname as sort_mcc_annotated_bam with:
     resources:
         mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/mcc/sort_genomic_aligned_reads/{group}.log",
     message: "Sorting aligned BAM by QNAME for group {wildcards.group} using samtools",
     benchmark: OUTPUT_DIR + "/.benchmark/mcc/sort_genomic_aligned_reads/{group}.tsv",
@@ -138,7 +138,7 @@ rule cooler:
     params:
         resolution=CONFIG.assay_config.mcc.resolutions[0],
         genome=CONFIG.genome.name,
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     wildcard_constraints:
         group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     resources:
@@ -169,7 +169,7 @@ rule zoomify_cooler:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
     wildcard_constraints:
         group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/zoomify_cooler/{group}_{viewpoint}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/zoomify_cooler/{group}_{viewpoint}.tsv",
     message: "Zoomifying cooler file for viewpoint {wildcards.viewpoint} in group {wildcards.group}",

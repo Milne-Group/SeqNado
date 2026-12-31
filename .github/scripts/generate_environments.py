@@ -21,8 +21,9 @@ Files are only written when their content changes.
 import io
 import re
 import sys
+import tomllib
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 
 def parse_pyproject():
@@ -99,7 +100,32 @@ def separate_conda_and_pip(deps: List[str]) -> Tuple[List[str], List[str]]:
     return conda_deps, pip_deps
 
 
-def generate_environment_yml(core_deps: List[str], py_req: str, output_path: Path):
+def read_image_tools(containers_dir: Path) -> List[str]:
+    """
+    Conda specs of the command line tools in the core and MACS images.
+
+    Local Conda runs (`--preset lc`) call the same commands as container runs, so
+    they need the same tools and versions.
+    """
+    text = (containers_dir / "core" / "pixi.toml").read_text()
+    core = tomllib.loads(text)
+    section = text.partition(CORE_TOOLS_MARKER)[2].partition("\n[")[0]
+    names = re.findall(r"^([a-z0-9-]+) = ", section, re.MULTILINE)
+    if not names:
+        raise ValueError(f"No tools found after {CORE_TOOLS_MARKER!r}")
+    tools = {name: core["dependencies"][name] for name in names}
+    for name in ("macs2", "macs3"):
+        manifest = containers_dir / "tools" / name / "pixi.toml"
+        tools[name] = tomllib.loads(manifest.read_text())["dependencies"][name]
+    return [f"{name}{spec}" for name, spec in sorted(tools.items())]
+
+
+def generate_environment_yml(
+    core_deps: List[str],
+    py_req: str,
+    output_path: Path,
+    tool_deps: Sequence[str] = (),
+):
     """Generate environment.yml with full pipeline dependencies."""
 
     conda_deps, pip_deps = separate_conda_and_pip(core_deps)
@@ -114,28 +140,13 @@ def generate_environment_yml(core_deps: List[str], py_req: str, output_path: Pat
         + conda_deps
         + [
             "",
-            "# Bioinformatics tools",
-            "bedtools",
-            "bcftools",
-            "bowtie2",
-            "deeptools",
-            "fastqc",
-            "fastqsplitter",
-            "homer",
-            "macs2",
-            "multiqc",
-            "picard-slim",
-            "pybedtools",
+            "# Bioinformatics tools (versions from the images in containers/)",
+        ]
+        + list(tool_deps)
+        + [
             "pybigwig",
             "pysam",
-            "samtools>1.7",
-            "star",
-            "subread",
             "trackhub",
-            "trim-galore",
-            "ucsc-bedgraphtobigwig",
-            "ucsc-bigbedtobed",
-            "ucsc-fetchchromsizes",
         ],
     }
 
@@ -208,6 +219,9 @@ def generate_testing_yml(core_deps: List[str], py_req: str, output_path: Path):
     _write_yaml(output_path, env_data)
     print(f"✓ Generated {output_path}")
 
+
+# Comment that starts the tool list in containers/core/pixi.toml.
+CORE_TOOLS_MARKER = "# Command line tools\n"
 
 # pyproject.toml name -> conda package, where the two differ. `wget` is the
 # Python module; the conda package called `wget` is GNU wget. `snakemake-minimal`
@@ -323,7 +337,12 @@ def main():
     repo_root = Path(__file__).parent.parent.parent
 
     print("\nGenerating environment files...")
-    generate_environment_yml(core_deps, py_req, repo_root / "environment.yml")
+    generate_environment_yml(
+        core_deps,
+        py_req,
+        repo_root / "environment.yml",
+        read_image_tools(repo_root / "containers"),
+    )
     generate_environment_minimal_yml(
         core_deps, py_req, repo_root / "environment_minimal.yml"
     )

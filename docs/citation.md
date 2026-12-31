@@ -60,9 +60,9 @@ Tools are organized by category, matching the structure of the `seqnado tools` C
 **Reference**: Marcel Martin. Cutadapt removes adapter sequences from high-throughput sequencing reads. EMBnet.journal, 17(1):10–12, 2011. [https://doi.org/10.14806/ej.17.1.200](https://doi.org/10.14806/ej.17.1.200)
 
 
-#### FLASH
-**Purpose**: Fast length adjustment of short reads (FLASH) to improve genome assemblies  
-**Version**: 1.2.11  
+#### FLASH2
+**Purpose**: Merging of overlapping paired-end reads (FLASH2, a fork of FLASH)  
+**Version**: 2.2.00  
 **Usage**: Merge overlapping paired-end reads  
 **Reference**: Tanja Magoč and Steven L. Salzberg. FLASH: fast length adjustment of short reads to improve genome assemblies. Bioinformatics, 27(21):2957–2963, 2011. [https://doi.org/10.1093/bioinformatics/btr507](https://doi.org/10.1093/bioinformatics/btr507)
 

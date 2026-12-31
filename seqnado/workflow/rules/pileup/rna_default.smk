@@ -12,7 +12,7 @@ rule bigwigs_deeptools_rna_plus:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/pileups/deeptools/" + DataScalingTechnique.PER_SAMPLE.value + "/{sample}_plus.log",
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/makebigwigs_{sample}_plus.tsv",
     message: "Making plus strand bigWig with deeptools for sample {wildcards.sample}"
@@ -33,7 +33,7 @@ rule bigwigs_deeptools_rna_minus:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/pileups/deeptools/" + DataScalingTechnique.PER_SAMPLE.value + "/{sample}_minus.log",
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/makebigwigs_{sample}_minus.tsv",
     message: "Making minus strand bigWig with deeptools for sample {wildcards.sample}"
@@ -59,7 +59,7 @@ rule bigwigs_homer_rna:
             "_minus.bigWig", "neg.ucsc.bigWig"
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(
             initial_value=4, attempts=attempt, scale=SCALE_RESOURCES

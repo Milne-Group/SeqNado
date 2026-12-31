@@ -10,7 +10,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Optional
 
-# Workflow scripts run inside the pipeline container, where the seqnado
+# Workflow scripts run inside the core container, where the seqnado
 # package may not be importable (e.g. editable installs), so everything taken
 # from seqnado is passed in through the rule's params.
 seqnado_version = snakemake.params.seqnado_version
@@ -122,20 +122,20 @@ def tool_arguments(*keys, default=None) -> str:
 TOOL_VERSIONS = {
     "fastqc": ("fastqc --version", r"v(\d+\.\d+\.\d+)", "0.12.1"),
     "trim_galore": ("trim_galore --version", r"version (\d+\.\d+\.\d+)", "0.6.10"),
-    "cutadapt": ("cutadapt --version", r"(\d+\.\d+\.\d+)", "4.9"),
-    "star": ("STAR --version", r"(\d+\.\d+\.\d+[a-z]*)", "2.7.11a"),
+    "cutadapt": ("cutadapt --version", r"(\d+\.\d+\.\d+)", "5.1"),
+    "star": ("STAR --version", r"(\d+\.\d+\.\d+[a-z]*)", "2.7.11b"),
     "bowtie2": ("bowtie2 --version", r"version (\d+\.\d+\.\d+)", "2.5.4"),
-    "featureCounts": ("featureCounts -v", r"v(\S+)", "2.0.3"),
+    "featureCounts": ("featureCounts -v", r"v(\S+)", "2.1.1"),
     "bamCoverage": ("bamCoverage --version", r"bamCoverage (\S+)", "3.5.6"),
     "picard": (
         "LC_ALL=C.UTF-8 picard MarkDuplicates --version",
         r"Version:?\s*(\d+\.\d+\.\d+)",
         "3.4.0",
     ),
-    "macs2": ("macs2 --version", r"(\d[\d\.]+)$", "2.2.9"),
+    "macs2": ("macs2 --version", r"macs2 (\d+(?:\.\d+)+)", "2.2.9.1"),
+    "macs3": ("macs3 --version", r"macs3 (\d+(?:\.\d+)+)", "3.0.3"),
     "methyldackel": ("MethylDackel --version", r"(\d+\.\d+\.\d+)", "0.6.1"),
-    "bcftools": ("bcftools --version", r"bcftools (\d+\.\d+)", "1.17"),
-    # bamnado, mccnado, mcc_peaks, mageck and meme: see DEDICATED_TOOLS.
+    "bcftools": ("bcftools --version", r"bcftools (\d+\.\d+)", "1.21"),
     "bamnado": ("bamnado --version", r"(\d+\.\d+\.\d+)", "0.9.0"),
     "homer": (
         # Try multiple locations where HOMER config might be found
@@ -146,11 +146,15 @@ TOOL_VERSIONS = {
         "5.1",
     ),
     "seacr": (None, None, "1.3"),  # No version command available
-    "lanceotron": (None, None, "1.2.7"),  # No version command available
+    "lanceotron": (
+        "python -c 'import importlib.metadata as m; print(m.version(\"lanceotron\"))'",
+        r"(\d+\.\d+\.\d+)",
+        "1.2.7",
+    ),
     "minimap2": ("minimap2 --version", r"(\d+\.\d+)", "2.30"),
     "cooler": ("cooler --version", r"(\d+\.\d+\.\d+)", "0.10.4"),
-    "samtools": ("samtools --version", r"samtools (\d+\.\d+)", "1.22"),
-    "salmon": ("salmon --version", r"salmon (\d+\.\d+\.\d+)", "1.10.0"),
+    "samtools": ("samtools --version", r"samtools (\d+\.\d+)", "1.21"),
+    "salmon": ("salmon --version", r"salmon (\d+\.\d+\.\d+)", "1.10.3"),
     "mageck": ("mageck --version", r"(\d+(?:\.\d+)+)", "0.5.9.5"),
     "meme": ("meme-chip --version", r"(\d+\.\d+\.\d+)", "5.5.9"),
     "mccnado": ("mccnado --version", r"(\d+\.\d+\.\d+)", "0.1.6"),
@@ -159,16 +163,25 @@ TOOL_VERSIONS = {
         r"(\d+\.\d+\.\d+)",
         "0.2.0",
     ),
-    "flash": ("flash --version", r"v(\d+\.\d+\.\d+)", "1.2.11"),
-    "bedtools": ("bedtools --version", r"bedtools v(\d+\.\d+\.\d+)", "2.31.0"),
+    "flash2": ("flash2 --version", r"v(\d+\.\d+\.\d+)", "2.2.00"),
+    "bedtools": ("bedtools --version", r"bedtools v(\d+\.\d+\.\d+)", "2.31.1"),
     "quantnado": ("quantnado --version", r"(\d+\.\d+\.\d+)", "0.4.9"),
 }
 
 # Tools whose rules run in their own dedicated container. This script runs inside
-# the pipeline container, where those tools (and apptainer) are not available, so
+# the core container, where those tools (and apptainer) are not available, so
 # their version output is recorded by the tool_version_* rules and read from here.
 DEDICATED_VERSION_FILES: dict[str, str] = dict(snakemake.params.dedicated_version_files)
-DEDICATED_TOOLS = {"bamnado", "mccnado", "mcc_peaks", "mageck", "meme"}
+DEDICATED_TOOLS = {
+    "bamnado",
+    "lanceotron",
+    "macs2",
+    "macs3",
+    "mageck",
+    "mcc_peaks",
+    "mccnado",
+    "meme",
+}
 
 
 def read_recorded_version(tool: str, pattern: str, fallback: str) -> str:
@@ -269,8 +282,8 @@ def get_tool_version(tool: str) -> str:
         logger.warning("Unknown tool '%s', returning 'unknown'", tool)
         return "unknown"
     cmd, pattern, fallback = TOOL_VERSIONS[tool]
-    if cmd is None:  # Tool doesn't have version command (like SEACR, lanceotron)
-        logger.info(
+    if cmd is None:  # Tool has no version command (SEACR)
+        logger.warning(
             "Tool '%s' has no version command, using fallback version: %s",
             tool,
             fallback,
@@ -563,6 +576,12 @@ class PeakCallingSection(ProtocolSection):
             "config_path": ("macs", "call_peaks", "command_line_arguments"),
             "format_params": lambda opts: f"with the following parameters: {opts}",
             "aliases": ["macs"],
+        },
+        "macs3": {
+            "version_key": "macs3",
+            "display_name": "MACS3",
+            "config_path": ("macs", "call_peaks", "command_line_arguments"),
+            "format_params": lambda opts: f"with the following parameters: {opts}",
         },
         "homer": {
             "version_key": "homer",
@@ -1072,7 +1091,7 @@ class MCCSection(ProtocolSection):
         if self.is_applicable():
             # Always try to get versions for essential MCC tools
             versions["mccnado"] = get_tool_version("mccnado")
-            versions["flash"] = get_tool_version("flash")
+            versions["flash2"] = get_tool_version("flash2")
             versions["minimap2"] = get_tool_version("minimap2")
             versions["bowtie2"] = get_tool_version("bowtie2")
             versions["bedtools"] = get_tool_version("bedtools")
@@ -1099,8 +1118,9 @@ class MCCSection(ProtocolSection):
         # Get genome name from config
         genome_name = self.config.get("genome", {}).get("name", "hg38")
 
-        # Get FLASh parameters if configured
-        flash_params = tool_arguments("flash", "command_line_arguments", default="FLASH_PARAMS")
+        # FLASH2 parameters
+        # rule flash takes no configurable arguments.
+        flash_params = "-z"
 
         # Get bowtie2 parameters
         bowtie2_options = tool_arguments("bowtie2", "align", "command_line_arguments", default="--very-sensitive")
@@ -1120,7 +1140,7 @@ class MCCSection(ProtocolSection):
 
         lines = [
             f"Due to the high degree of duplication in the data, the MCCNado package (v{self.versions.get('mccnado', 'unknown')}) was used to deduplicate reads based on exact sequence matches.",
-            f"FLASh (v{self.versions.get('flash', 'unknown')}) was used to merge paired-end reads with parameters: {flash_params}.",
+            f"FLASH2 (v{self.versions.get('flash2', 'unknown')}) was used to merge overlapping paired-end reads with the following parameters: {flash_params}.",
             f"Viewpoint sequences were extracted and indexed using samtools faidx (v{self.versions.get('samtools', 'unknown')}).",
             f"Reads were aligned to viewpoint oligonucleotide sequences using minimap2 (v{self.versions.get('minimap2', 'unknown')}) with parameters: {minimap2_options}.",
             f"MCCNado (v{self.versions.get('mccnado', 'unknown')}) was used to split the aligned reads based on CIGAR strings into segments containing viewpoint and non-viewpoint sequences.",

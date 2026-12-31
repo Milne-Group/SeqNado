@@ -16,9 +16,15 @@ protocol_inputs = [
 
 
 # Tools with their own containers: (image, version command). The protocol script
-# runs inside the pipeline container, which has neither these tools nor
+# runs inside the core container, which has neither these tools nor
 # apptainer, so each version is recorded by a rule running in the tool's image.
 DEDICATED_VERSION_COMMANDS = {
+    "macs2": (CONTAINERS.MACS2, "macs2 --version"),
+    "macs3": (CONTAINERS.MACS3, "macs3 --version"),
+    "lanceotron": (
+        CONTAINERS.LANCEOTRON,
+        "python -c 'import importlib.metadata as m; print(m.version(\"lanceotron\"))'",
+    ),
     "bamnado": (CONTAINERS.BAMNADO, "bamnado --version"),
     "mccnado": (CONTAINERS.MCCNADO, "mccnado --version"),
     "mcc_peaks": (
@@ -68,7 +74,7 @@ rule protocol:
         assay=assay_for_protocol,
         seqnado_version=SEQNADO_VERSION,
         dedicated_version_files=protocol_version_files,
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/protocol.log",
     benchmark: OUTPUT_DIR + "/.benchmark/protocol.tsv",
     message: "Producing data processing protocol",

@@ -6,6 +6,9 @@ This module tests the scripts in .github/scripts/:
 - update_bioconda_recipe.py: Updates bioconda recipe meta.yaml with proper Jinja2 handling
 """
 
+import functools
+import re
+
 import pytest
 import tempfile
 import tomllib
@@ -23,6 +26,7 @@ from generate_environments import (
     separate_conda_and_pip,
     normalize_dep,
     generate_environment_yml,
+    read_image_tools,
     generate_environment_minimal_yml,
     generate_testing_yml,
     update_core_pixi_toml,
@@ -138,7 +142,10 @@ class TestGenerateEnvironmentYml:
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir = Path(tmpdir)
             
-            generate_environment_yml([], ">=3.10", tmpdir / "environment.yml")
+            tools = ["bedtools==2.31.1", "samtools==1.21", "fastqc==0.12.1"]
+            generate_environment_yml(
+                [], ">=3.10", tmpdir / "environment.yml", tools
+            )
             
             with open(tmpdir / "environment.yml") as f:
                 content = f.read()
@@ -632,7 +639,13 @@ requirements:
 @pytest.mark.parametrize(
     "filename, generate",
     [
-        ("environment.yml", generate_environment_yml),
+        (
+            "environment.yml",
+            functools.partial(
+                generate_environment_yml,
+                tool_deps=read_image_tools(Path(__file__).parents[2] / "containers"),
+            ),
+        ),
         ("environment_minimal.yml", generate_environment_minimal_yml),
         ("testing.yml", generate_testing_yml),
     ],
@@ -702,3 +715,14 @@ def test_environment_file_is_not_rewritten_when_unchanged(tmp_path):
     generate_environment_yml(["pybtex"], ">=3.11", output)
 
     assert output.stat().st_mtime_ns == 0
+
+
+def test_environment_yml_matches_image_tools():
+    """Local Conda runs get the tools and versions the container rules use."""
+    repo_root = Path(__file__).resolve().parents[2]
+    tools = read_image_tools(repo_root / "containers")
+    names = {re.split("[<>=]", tool)[0] for tool in tools}
+    assert {"flash2", "macs2", "macs3", "minimap2", "star"} <= names
+    environment = (repo_root / "environment.yml").read_text()
+    missing = [tool for tool in tools if f"  - {tool}\n" not in environment]
+    assert not missing, "run .github/scripts/generate_environments.py"

@@ -31,7 +31,17 @@ def get_dedicated_version_tools(assay: str, config: dict[str, Any]) -> list[str]
         "create_bigwigs", True
     ) and "bamnado" in _lowercase_set(bigwig_config.get("pileup_method"))
 
+    # Peak callers with their own images; the rules exist only for non-MCC assays.
+    peak_methods = (
+        _lowercase_set(peak_config.get("method"))
+        if not is_mcc and assay_config.get("call_peaks", False)
+        else set()
+    )
+
     used = {
+        "macs2": bool(peak_methods & {"macs2", "macs"}),
+        "macs3": "macs3" in peak_methods,
+        "lanceotron": "lanceotron" in peak_methods,
         "bamnado": is_mcc or assay_config.get("tn5_shift", False) or bamnado_bigwigs,
         "mccnado": is_mcc,
         "mcc_peaks": (

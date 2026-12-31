@@ -49,7 +49,7 @@ rule methyldackel_bias:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container:CONTAINERS.SEQNADO_PIPELINE
+    container:CONTAINERS.SEQNADO_CORE
     log:OUTPUT_DIR + "/logs/methylation/methyldackel/bias/{sample}_{genome}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/methyldackel/bias/{sample}_{genome}.tsv"
     message: "Running MethylDackel bias for sample {wildcards.sample} and genome {wildcards.genome}"
@@ -67,7 +67,7 @@ rule calculate_conversion:
     params:
         assay=CONFIG.assay_config.methylation.method.value if CONFIG.assay_config.methylation else None,
         method=CONFIG.assay_config.methylation.method.value if CONFIG.assay_config.methylation else None
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/methylation/conversion.log"
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/calculate_conversion.tsv"
     message: "Calculating methylation conversion rates across all samples"
@@ -87,7 +87,7 @@ rule methyldackel_extract:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/methylation/methyldackel/{sample}_{genome}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/methyldackel/{sample}_{genome}.tsv"
     message: "Running MethylDackel extract for sample {wildcards.sample} and genome {wildcards.genome}"
@@ -124,7 +124,7 @@ rule bigwigs_meth_taps:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/methylation/taps/bigwig/{sample}_{genome}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/taps/bigwig/{sample}_{genome}.tsv"
     message: "Converting to bigWig for sample {wildcards.sample} and genome {wildcards.genome}"
@@ -144,7 +144,7 @@ rule bigwigs_meth_wgbs:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/methylation/wgbs/bigwig/{sample}_{genome}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/wgbs/bigwig/{sample}_{genome}.tsv"
     message: "Converting to bigWig for sample {wildcards.sample} and genome {wildcards.genome}"

@@ -11,7 +11,7 @@ use rule bam_sort_by_qname as sort_genomic_aligned_reads with:
     resources:
         mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/mcc/sort_genomic_aligned_reads/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/mcc/sort_genomic_aligned_reads/{sample}.tsv",
 
@@ -61,7 +61,7 @@ rule bam_fix_header:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=3, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/fix_bam_header/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/fix_bam_header/{sample}.tsv",
     message: "Adding SM tag to BAM header for sample {wildcards.sample}",

@@ -41,11 +41,13 @@ rule flash:
     threads: 16
     resources:
         mem="1GB",
-    container:  CONTAINERS.SEQNADO_PIPELINE
+    container:  CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/flash/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/flash/{sample}.tsv",
-    message: "Merging overlapping paired-end reads for sample {wildcards.sample} using FLASH",
+    message: "Merging overlapping paired-end reads for sample {wildcards.sample} using FLASH2",
     shell:
+        # FLASH2 defaults: pairs that are mostly Q2 or below are discarded, and
+        # reads that run past a short fragment are merged to the fragment itself.
         """
-        flash {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z --compress-prog-args pigz > {log} 2>&1
+        flash2 {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z > {log} 2>&1
         """

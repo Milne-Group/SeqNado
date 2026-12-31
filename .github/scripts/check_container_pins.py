@@ -18,15 +18,8 @@ from pathlib import Path
 CONTAINERS_FILE = Path(__file__).resolve().parents[2] / "seqnado" / "containers.py"
 REQUIRED = {"linux/amd64", "linux/arm64"}
 AMD64_ONLY = {
-    "SEQNADO_PIPELINE",  # SIF pushed with ORAS
-    "SEQNADO_ML_CPU",  # SIF pushed with ORAS
     "MCC_PEAKS",
     "QUANTNADO",
-    "MAGECK",
-    "MEME",
-    "SRA_TOOLS",
-    "MACS2",
-    "MACS3",
 }
 
 

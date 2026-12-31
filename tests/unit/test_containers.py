@@ -63,6 +63,60 @@ def test_workflow_files_do_not_hardcode_images(path: Path):
     )
 
 
+DIGEST_REF_RE = re.compile(r"^(oras|docker)://[^@]+@sha256:[0-9a-f]{64}$")
+#: Images SeqNado builds. TODO: require digests once they are published.
+BUILT_IMAGE_RE = re.compile(
+    r"^docker://ghcr\.io/milne-group/(?P<name>seqnado-[a-z0-9-]+)"
+    r"(?::(?P<tag>[^@]+)|@sha256:[0-9a-f]{64})$"
+)
+
+
+def _repository(uri: str) -> str:
+    ref = uri.split("://", 1)[1].split("@", 1)[0]
+    head, _, name = ref.rpartition("/")
+    return f"{head}/{name.split(':', 1)[0]}"
+
+
+@pytest.mark.parametrize("name,uri", sorted(containers.ALL_CONTAINERS.items()))
+def test_digest_pins_are_well_formed(name: str, uri: str):
+    if "@" in uri:
+        assert DIGEST_REF_RE.match(uri), f"{name} has a malformed digest pin: {uri}"
+        # Apptainer 1.3 does not support tag@digest references.
+        assert ":" not in uri.split("@")[0].rsplit("/", 1)[-1], (
+            f"{name} has both a tag and a digest: {uri}"
+        )
+
+
+def test_each_repository_is_pinned_once():
+    repositories = [_repository(uri) for uri in containers.ALL_CONTAINERS.values()]
+    assert len(repositories) == len(set(repositories)), sorted(repositories)
+
+
+@pytest.mark.parametrize(
+    "name,uri",
+    sorted(
+        (name, uri)
+        for name, uri in containers.ALL_CONTAINERS.items()
+        if "/seqnado" in uri
+    ),
+)
+def test_built_images_use_a_digest_or_version_tag(name: str, uri: str):
+    match = BUILT_IMAGE_RE.match(uri)
+    assert match, f"{name} is not a seqnado-<name> docker reference: {uri}"
+    if tag := match["tag"]:
+        pattern = (
+            r"\d+\.\d+\.\d+"
+            if match["name"] in {"seqnado-core", "seqnado-r"}
+            else r"\d+(\.\d+)+-\d+"
+        )
+        assert re.fullmatch(pattern, tag), f"{name} has an unexpected tag: {tag}"
+
+
+def test_amd64_only_images_are_registered():
+    registered = set(containers.ALL_CONTAINERS.values())
+    assert containers.AMD64_ONLY_CONTAINERS <= registered
+
+
 def test_tools_json_images_are_registered():
     tools = json.loads((PKG_DIR / "tools" / "tools.json").read_text())
     registered = set(containers.ALL_CONTAINERS.values())

@@ -229,7 +229,7 @@ rule call_peaks_homer_with_input:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/homer/{sample_id}.log",
     benchmark:
@@ -262,7 +262,7 @@ rule call_peaks_homer_no_input:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/homer/{sample_id}.log",
     benchmark:
@@ -297,7 +297,7 @@ rule call_peaks_lanceotron_with_input:
         outdir=lambda wc, output: os.path.dirname(output.peaks),
         basename=lambda wc, output: output.peaks.replace(".bed", ""),
     container:
-        CONTAINERS.SEQNADO_ML_CPU
+        CONTAINERS.LANCEOTRON
     threads: 
         CONFIG.third_party_tools.lanceotron.call_peaks.threads
     resources:
@@ -337,7 +337,7 @@ rule call_peaks_lanceotron_no_input:
     threads: 
         CONFIG.third_party_tools.lanceotron.call_peaks.threads
     container:
-        CONTAINERS.SEQNADO_ML_CPU
+        CONTAINERS.LANCEOTRON
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(
             initial_value=16, attempts=attempt, scale=SCALE_RESOURCES
@@ -385,7 +385,7 @@ rule call_peaks_seacr:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/seacr/{sample_id}.log",
     benchmark:
