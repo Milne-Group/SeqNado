@@ -150,7 +150,8 @@ seqnado init
 - **Resource scaling**: set `SCALE_RESOURCES` env variable
 - **Sample grouping keys**: `normalisation_groups`, `consensus_groups`, `condition_groups`
 - Input files are **symlinked** into the project directory to avoid duplication
-- Rules get their software from a `container:` image, not a `conda:` env (no rule uses `conda:`)
+- Rules get their software from a `container:` image, not a `conda:` env (no rule uses `conda:`). Most run in `SEQNADO_CORE` (SeqNado-built `seqnado-*` images are published under `ghcr.io/milne-group`); R and Quarto are only in `SEQNADO_R`, and MACS2/3, LanceOtron, MAGeCK, MEME and sra-tools each have their own image
+- Images without an arm64 build are listed in `AMD64_ONLY_CONTAINERS` (`seqnado/containers.py`); an arm64 run that selects one fails before any job runs
 
 ## Best Practices
 
@@ -167,7 +168,7 @@ rule my_rule:
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log:    OUTPUT_DIR + "/logs/my_rule/{sample}.log"
     benchmark: OUTPUT_DIR + "/.benchmark/my_rule/{sample}.tsv"
     message: "Running my_rule for {wildcards.sample}"

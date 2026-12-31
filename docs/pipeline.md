@@ -203,7 +203,7 @@ The MCC pipeline follows a multi-phase workflow:
 
 **Phase 2: Read-to-Viewpoint Assignment** 
 
-- **Viewpoint Alignment**: Trimmed reads (merged with FLASH for overlapping pairs) are aligned to the viewpoint FASTA using minimap2 with short-read settings (`-k 8 -w 1`). This identifies which capture probe each read originated from.
+- **Viewpoint Alignment**: Trimmed reads (merged with FLASH2 for overlapping pairs) are aligned to the viewpoint FASTA using minimap2 with short-read settings (`-k 8 -w 1`). This identifies which capture probe each read originated from.
 - **Read Splitting**: Reads that aligned to a viewpoint are extracted and converted back to FASTQ for re-alignment to the full genome.
 
 **Phase 3: Genome Alignment** 

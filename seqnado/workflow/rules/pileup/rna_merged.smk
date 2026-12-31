@@ -15,7 +15,7 @@ rule bigwigs_deeptools_rna_merged_plus:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/bigwigs/deeptools/merged/{group}_plus.log",
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/merged/{group}_plus.tsv",
     message: "Making plus strand merged bigWig with deeptools for group {wildcards.group}"
@@ -39,7 +39,7 @@ rule bigwigs_deeptools_rna_merged_minus:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/bigwigs/deeptools/merged/{group}_minus.log",
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/merged/{group}_minus.tsv",
     message: "Making minus strand merged bigWig with deeptools for group {wildcards.group}"
@@ -125,7 +125,7 @@ rule bigwigs_homer_rna_merged:
             "_minus.bigWig", "neg.ucsc.bigWig"
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(
             initial_value=4, attempts=attempt, scale=SCALE_RESOURCES

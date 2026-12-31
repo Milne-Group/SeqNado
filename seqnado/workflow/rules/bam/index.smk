@@ -10,7 +10,7 @@ rule bam_sort:
     resources:
         mem=lambda wildcards, threads, attempt: define_samtools_sort_memory_requested(CONFIG.third_party_tools.samtools.sort.command_line_arguments, threads=threads, initial_value=16, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     params:
         sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: CONFIG.third_party_tools.samtools.sort.threads
@@ -32,7 +32,7 @@ rule bam_sort_by_qname:
     params:
         sort_options=format_samtools_sort_options(CONFIG.third_party_tools.samtools.sort.command_line_arguments),
     threads: CONFIG.third_party_tools.samtools.sort.threads
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_filter_qname.log",
     benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_filter_qname.tsv",
     message: "Sorting aligned BAM by QNAME for sample {wildcards.sample} using samtools",
@@ -50,7 +50,7 @@ rule bam_index:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_index.log",
     benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_index.tsv",
     message: "Indexing aligned BAM for sample {wildcards.sample} using samtools",
@@ -72,7 +72,7 @@ rule bam_move_to_final_location:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/alignment_post_process/{sample}_final.log",
     benchmark: OUTPUT_DIR + "/.benchmark/alignment_post_process/{sample}_final.tsv",
     message: "Moving final BAM for sample {wildcards.sample} to final location",

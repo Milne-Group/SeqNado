@@ -20,7 +20,7 @@ rule tag_directory:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/homer/maketagdirectory_{sample}.log",
     benchmark:
@@ -49,7 +49,7 @@ rule tag_directory_merged:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/homer/maketagdirectory/merged/{group}.log",
     benchmark:

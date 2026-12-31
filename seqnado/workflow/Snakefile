@@ -13,6 +13,10 @@ from seqnado.inputs import (
 )
 from seqnado.outputs import SeqnadoOutputFactory, SeqnadoOutputFiles
 from seqnado.utils import remove_unwanted_run_files
+from seqnado.workflow.helpers.architecture import (
+    check_image_architecture,
+    required_images,
+)
 from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.paths import (
     check_fastq_screen_config,
@@ -21,12 +25,13 @@ from seqnado.workflow.helpers.paths import (
 )
 from seqnado.workflow.helpers.read_logs import emit_read_logs, read_log_shared_path
 from seqnado import containers as CONTAINERS
+from snakemake.settings.types import DeploymentMethod
 
 
 ################################
 # Hardcoded Config
 ################################
-container: CONTAINERS.SEQNADO_PIPELINE
+container: CONTAINERS.SEQNADO_CORE
 SCALE_RESOURCES = float(os.environ.get("SCALE_RESOURCES", "1"))
 
 
@@ -39,6 +44,12 @@ INPUT_FILES = get_sample_collection(assay=ASSAY, path=CONFIG.metadata, config=CO
 OUTPUT_DIR = config.get("output_dir", f"seqnado_output/{ASSAY.clean_name}")
 PROJECT_NAME = CONFIG.project.name
 
+# Fail before any job runs if this CPU cannot run a selected image.
+check_image_architecture(
+    required_images(CONFIG),
+    use_containers=DeploymentMethod.APPTAINER
+    in workflow.deployment_settings.deployment_method,  # pyright: ignore[reportUndefinedVariable]
+)
 check_output_dir(OUTPUT_DIR)
 if ASSAY == Assay.RNA:
     check_qualimap_annotation(CONFIG.genome.gtf)

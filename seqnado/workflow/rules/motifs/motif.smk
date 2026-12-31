@@ -10,7 +10,7 @@ rule get_fasta:
         genome=CONFIG.genome.fasta,
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/motifs/meme/{method}/fasta/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/motifs/meme/{method}/fasta/{sample}.tsv",
     message: "Extracting FASTA sequences for peaks of sample {wildcards.sample}",
@@ -63,7 +63,7 @@ rule motif_homer:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/motifs/homer/{method}/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/motifs/homer/{method}/{sample}.tsv",
     message: "Running HOMER motif analysis for sample {wildcards.sample}"

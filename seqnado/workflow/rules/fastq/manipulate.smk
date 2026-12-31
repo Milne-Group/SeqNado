@@ -41,11 +41,15 @@ rule flash:
     threads: 16
     resources:
         mem="1GB",
-    container:  CONTAINERS.SEQNADO_PIPELINE
+    container:  CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/flash/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/flash/{sample}.tsv",
-    message: "Merging overlapping paired-end reads for sample {wildcards.sample} using FLASH",
+    message: "Merging overlapping paired-end reads for sample {wildcards.sample} using FLASH2",
     shell:
+        # FLASH2 differs from FLASH 1.2.11 by default, so two options restore
+        # the old behaviour: -D keeps low-quality pairs (FLASH2 discards them)
+        # and a -e longer than any read stops outie pairs being merged (FLASH2
+        # always tries outies; its -O option does nothing).
         """
-        flash {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z --compress-prog-args pigz > {log} 2>&1
+        flash2 {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z -D -e 100000 > {log} 2>&1
         """

@@ -23,7 +23,7 @@ rule call_peaks_lanceotron_no_input_consensus:
         outdir=OUTPUT_DIR + "/peaks/lanceotron/merged",
         options=str(CONFIG.third_party_tools.lanceotron.call_peaks.command_line_arguments)
     container:
-        CONTAINERS.SEQNADO_ML_CPU
+        CONTAINERS.LANCEOTRON
     log: OUTPUT_DIR + "/logs/lanceotron/merged/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/lanceotron/merged/{group}.tsv",
     wildcard_constraints:
@@ -90,7 +90,7 @@ rule call_peaks_seacr_consensus:
             initial_value=2, attempts=attempt, scale=SCALE_RESOURCES
         ),
     container:
-        CONTAINERS.SEQNADO_PIPELINE
+        CONTAINERS.SEQNADO_CORE
     log:
         OUTPUT_DIR + "/logs/seacr/merged/{group}.log",
     benchmark:

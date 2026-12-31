@@ -26,7 +26,10 @@ TOOL_CONTAINERS = {
     "bamnado": {"BAMNADO"},
     "mccnado": {"MCCNADO"},
     "quantnado": {"QUANTNADO"},
-    "lanceotron": {"SEQNADO_ML_CPU"},
+    "lanceotron": {"LANCEOTRON"},
+    "macs2": {"MACS2"},
+    "macs3": {"MACS3"},
+    "quarto": {"SEQNADO_R"},
 }
 
 

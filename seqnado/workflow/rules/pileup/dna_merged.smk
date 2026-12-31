@@ -49,7 +49,7 @@ if CONFIG.third_party_tools.deeptools is not None:
             runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         threads:
             CONFIG.third_party_tools.deeptools.bam_coverage.threads,
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.SEQNADO_CORE
         log: OUTPUT_DIR + "/logs/bigwigs/deeptools/merged/{group}.log",
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/{group}.tsv",
         message: "Making bigWig with deeptools for merged sample {wildcards.group}"
@@ -76,7 +76,7 @@ if CONFIG.third_party_tools.homer is not None:
                 ".bigWig", ".ucsc.bigWig"
             ),
         container:
-            CONTAINERS.SEQNADO_PIPELINE
+            CONTAINERS.SEQNADO_CORE
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(
                 initial_value=4, attempts=attempt, scale=SCALE_RESOURCES

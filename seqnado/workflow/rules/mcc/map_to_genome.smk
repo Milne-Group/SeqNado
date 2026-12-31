@@ -34,7 +34,7 @@ rule align_mcc_reads_to_genome:
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-    container: CONTAINERS.SEQNADO_PIPELINE
+    container: CONTAINERS.SEQNADO_CORE
     log: OUTPUT_DIR + "/logs/aligned/to_genome/{sample}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/to_genome/{sample}.tsv",
     message: "Aligning MCC reads to genome for sample {wildcards.sample}",

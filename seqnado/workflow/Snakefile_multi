@@ -11,6 +11,12 @@ from seqnado.config import SeqnadoConfig
 from seqnado.config.configs import PlottingConfig
 from seqnado.config.multiomics import MultiomicsConfig
 from seqnado import containers as CONTAINERS
+from seqnado.workflow.helpers.architecture import (
+    ImageRequirement,
+    check_image_architecture,
+    required_images,
+)
+from snakemake.settings.types import DeploymentMethod
 from seqnado.inputs import (
     SampleGroupings,
     get_sample_collection,
@@ -76,6 +82,26 @@ CONFIGS_PER_ASSAY = {
     for assay in ASSAYS
 }
 EXAMPLE_CONFIG = CONFIGS_PER_ASSAY[ASSAYS[0]]
+
+# Fail before any job runs if this CPU cannot run a selected image.
+_required_images = [
+    r._replace(option=f"{assay.clean_name}: {r.option}")
+    for assay, assay_run_config in CONFIGS_PER_ASSAY.items()
+    for r in required_images(assay_run_config)
+]
+if MULTIOMICS_CONFIG.create_dataset:
+    _required_images.append(
+        ImageRequirement(
+            "multiomics_dataset",
+            CONTAINERS.QUANTNADO,
+            "create_dataset in config_multiomics.yaml",
+        )
+    )
+check_image_architecture(
+    _required_images,
+    use_containers=DeploymentMethod.APPTAINER
+    in workflow.deployment_settings.deployment_method,
+)
 
 OUTPUTS_PER_ASSAY = {
     assay: SeqnadoOutputFactory(
