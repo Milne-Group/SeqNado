@@ -49,7 +49,7 @@ When neither `apptainer` nor `singularity` is on your `PATH`, this command start
 `seqnado genomes build --preset ld` uses the launcher in the same way. It can also write to the output directory (`--outdir`, default `./genome_build`, created if missing), wherever it is apart from your home directory itself, anything above it and system directories, and to `~/.config/seqnado`, where the new genome is added to `genome_config.json`. Local `--fasta` and `--gtf` files are read-only, and UCSC downloads use the container's network. Run it from a directory below your home directory, not from the home directory itself.
 
 !!! warning
-    The launcher image is built for Intel and Apple Silicon, but several of the containers used by the rules are published for Intel (`linux/amd64`) only. Complete pipeline runs on Apple Silicon have not been verified.
+    On Apple Silicon, runs that create a QuantNado dataset (`create_dataset`) or call MCC peaks stop at the start, because those images are published for Intel (`linux/amd64`) only. Set the option named in the error to false, or run on an Intel/AMD machine.
 
 #### Paths with spaces
 
