@@ -31,17 +31,18 @@ SeqNado/
 │   │   ├── Snakefile_genome      # Genome-building workflow
 │   │   ├── rules/                # 24+ rule directories by function
 │   │   ├── scripts/              # Python/shell rule scripts
-│   │   ├── envs/                 # Conda environment YAMLs per tool
-│   │   ├── config/               # Config templates
+│   │   ├── envs/profiles/        # Snakemake execution profiles
 │   │   └── helpers/              # Workflow helper modules
 │   ├── inputs/           # FastqCollection classes & validation
 │   ├── outputs/          # SeqnadoOutputFactory — generates output file paths
-│   ├── data/             # Config/preset/genome data templates
+│   ├── data/             # Config template (config_template.jinja), preset/genome data
 │   ├── tools/            # Tool management & container strategies
 │   ├── core.py           # Core enums: Assay, PeakCallingMethod, SpikeInMethod, etc.
 │   └── utils.py          # Utilities
 ├── tests/
 │   ├── unit/             # Fast, isolated unit tests
+│   ├── cli/              # CLI tests
+│   ├── integration/      # Multi-component tests
 │   └── pipeline/         # End-to-end Snakemake tests
 ├── docs/                 # MkDocs documentation
 ├── containers/           # Container definitions (Singularity/Apptainer)
@@ -51,9 +52,9 @@ SeqNado/
 
 ## Key Technologies
 
-- **Python 3.12+** — core implementation
+- **Python 3.11+** — core implementation
 - **Snakemake ≥9.12.0** — workflow orchestration
-- **Pydantic ≤2.12.5** — config validation and data modelling
+- **Pydantic 2** (exact pin in `pyproject.toml`) — config validation and data modelling
 - **Typer** — CLI framework
 - **Singularity/Apptainer** — container runtime (optional)
 - **deepTools, Bowtie2, STAR, MACS2/3, SEACR, HOMER, LanceOtron, DESeq2, edgeR, Salmon, featureCounts, Samtools, Picard, Trim Galore** — integrated bioinformatics tools
@@ -64,9 +65,9 @@ SeqNado/
 
 1. **Project config** (`seqnado config <assay>`) — YAML per project; tool selection, feature flags, output options. Validated via Pydantic models in `seqnado/config/`.
 2. **Genome config** (`seqnado genomes`) — reference genomes, alignment indices, annotation files stored in `~/.config/seqnado/`.
-3. **Execution profiles** (`~/.config/snakemake/profile_*/`) — 6 presets:
+3. **Execution profiles** (`~/.config/snakemake/profile_*/`) — presets, named by the initials of the profile directory:
    - `le` local, `ls` local+Singularity, `lc` local+Conda, `ld` local+Docker
-   - `ss` SLURM HPC, `t` test
+   - `ss` SLURM HPC, `a` AWS Batch, `t` test
 
 ### Pydantic config hierarchy
 
@@ -89,7 +90,7 @@ sample-name-rep1_Antibody_R1.fastq.gz
 sample-name-rep1_Input_R1.fastq.gz
 ```
 
-Parsed fields: `sample_id`, `replicate`, `condition`, `control_type`.
+Parsed from the filename: sample name, read number and, for ChIP-seq / CUT&Tag, the antibody (`ip`: the last `_`-separated field) and whether it is a control. The replicate stays part of the sample name.
 
 ## CLI Commands
 
@@ -98,9 +99,9 @@ seqnado init                          # Set up genomes, containers, Snakemake pr
 seqnado config <assay>                # Generate project config YAML
 seqnado design <assay> fastqs/*       # Auto-generate sample metadata from FASTQs
 seqnado pipeline <assay> --preset le  # Run workflow (--preset ss for SLURM)
-seqnado genomes {list,build,update,template}
+seqnado genomes {list,edit,build,fastqscreen}
 seqnado download <metadata.tsv>       # Download from GEO/SRA
-seqnado tools {list,install,init}
+seqnado tools [TOOL]                  # Explore pipeline tools (--list, --category, --options, --citation)
 ```
 
 ## Testing
@@ -108,9 +109,9 @@ seqnado tools {list,install,init}
 Framework: **pytest**
 
 ```bash
-pytest tests/unit/          # Fast unit tests
-pytest tests/pipeline/      # End-to-end pipeline tests
-pytest -m snakemake         # Tests that invoke Snakemake via subprocess
+uv run pytest tests/unit/                      # Fast unit tests
+uv run pytest tests/pipeline/ --run-pipeline   # End-to-end pipeline tests (skipped without the flag)
+uv run pytest -m snakemake                     # Tests that invoke Snakemake via subprocess
 ```
 
 Markers: `unit`, `integration`, `pipeline`, `snakemake`, `slow`, `requires_data`, `requires_apptainer`.
@@ -144,12 +145,12 @@ seqnado init
 
 ## Workflow Patterns & Conventions
 
-- **Output paths**: `{output_dir}/{assay}/{sample_id}/{step}/`
-- **Rule organisation**: rules are split by function — `alignment/`, `peaks/`, `quantification/`, `normalisation/`, `visualisation/`, `multiomics/`, etc.
+- **Output paths**: `OUTPUT_DIR` defaults to `seqnado_output/{assay}`; files go in per-step directories beneath it, e.g. `OUTPUT_DIR/aligned/{sample}.bam`
+- **Rule organisation**: rules are split by function — `alignment/`, `peaks/`, `quant/`, `normalization/`, `visualise/`, `multiomics/`, etc.
 - **Resource scaling**: set `SCALE_RESOURCES` env variable
 - **Sample grouping keys**: `normalisation_groups`, `consensus_groups`, `condition_groups`
 - Input files are **symlinked** into the project directory to avoid duplication
-- Each Snakemake rule declares its own conda env (`envs/`) or container image
+- Rules get their software from a `container:` image, not a `conda:` env (no rule uses `conda:`)
 
 ## Best Practices
 
@@ -216,17 +217,18 @@ Config models live in `seqnado/config/`. Follow these patterns:
 
 - Type-annotate all function signatures; use `pathlib.Path` for file paths, not raw strings
 - Enums for fixed vocabularies (assay types, methods, etc.) are defined in `seqnado/core.py` — add new values there and nowhere else
-- Avoid adding new top-level dependencies without updating both `pyproject.toml` and `environment.yml`
+- Declare new top-level dependencies in `pyproject.toml`. `environment.yml`, `environment_minimal.yml` and `testing.yml` are generated from it by `.github/scripts/generate_environments.py`; do not edit them by hand
 - Keep workflow scripts in `seqnado/workflow/scripts/` thin — move reusable logic into `seqnado/` Python modules that can be unit-tested independently of Snakemake
 
 ## Core Enums (`seqnado/core.py`)
 
 | Enum | Values |
 |------|--------|
-| `Assay` | atac, chip, cat, rna, snp, meth, crispr, mcc |
-| `PeakCallingMethod` | MACS2, MACS3, SEACR, HOMER, LanceOtron |
+| `Assay` | atac, chip, cat, rna, snp, meth, crispr, mcc, multiomics |
+| `PeakCallingMethod` | MACS2, MACS3, SEACR, HOMER, LanceOtron, LanceOtron-MCC |
 | `SpikeInMethod` | Orlando, WITH_INPUT, DESeq2, edgeR |
-| `DataScalingTechnique` | Unscaled, CSAW, CPM, RPKM, SPIKEIN |
+| `DataScalingTechnique` | PER_SAMPLE, PER_GROUP, SPIKEIN, RAW, MERGED |
+| `GroupScalingMethod` | CPM, TMM, CSAW_BACKGROUND, MEDIAN_OF_RATIOS |
 | `PileupMethod` | deeptools, HOMER, BAMNADO, METHYLDACKEL |
 
 
