@@ -44,9 +44,14 @@ each. It changes nothing else.
 
 ## Releasing an image: two PRs
 
-1. **Image PR.** Commit the files the helper changed. CI builds and smoke-tests
-   the image natively on amd64 and arm64. Merging to `main` publishes it.
-   Nothing uses it yet.
+Images are not built on pushes or pull requests. A release builds any image whose
+version is not published yet. To publish one earlier, run the *Build containers*
+workflow by hand.
+
+1. **Image PR.** Commit the files the helper changed. To test the image first, run
+   *Build containers* on the branch: it builds and smoke-tests the changed images
+   on amd64 and arm64 without publishing. After merging, run it on `main` to
+   publish. Nothing uses the image yet.
 2. **Pin PR.** Copy the digest from the publish job's summary into
    `seqnado/containers.py`, with the version beside it. Merging puts the image
    into use from the next SeqNado release.
@@ -66,8 +71,8 @@ compares the hash with the label on the published image:
 | Nothing | build, test, publish |
 | Different hash, or a platform missing | fail: raise `VERSION` |
 
-A pull request also fails if an image's inputs changed without a new `VERSION`.
-A pull request that only changes `smoke.sh` runs the new test without publishing.
+A pull request fails if an image's inputs changed without a new `VERSION`.
+Running the workflow on a branch that only changes `smoke.sh` runs the new test.
 
 To see the plan locally: `python containers/images.py plan --base main`.
 
