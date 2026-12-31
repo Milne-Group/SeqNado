@@ -230,6 +230,17 @@ def docker_image(pytestconfig):
     if not _has_docker_runtime():
         pytest.skip("Docker not found — required for --preset=ld without Apptainer")
 
+    # Docker finds a Docker Desktop daemon through ~/.docker, but the pipeline
+    # fixtures change HOME, so fix the address now.
+    if not os.environ.get("DOCKER_HOST"):
+        context = subprocess.run(
+            ["docker", "context", "inspect", "-f", "{{.Endpoints.docker.Host}}"],
+            capture_output=True,
+            text=True,
+        )
+        if context.returncode == 0 and context.stdout.strip():
+            os.environ["DOCKER_HOST"] = context.stdout.strip()
+
     result = subprocess.run(
         [
             "docker", "build",

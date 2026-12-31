@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested
 
 # Merged, stranded bigwigs for RNA-seq
@@ -19,7 +20,7 @@ rule bigwigs_deeptools_rna_merged_plus:
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/merged/{group}_plus.tsv",
     message: "Making plus strand merged bigWig with deeptools for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         bamCoverage {params.options} -p {threads} --filterRNAstrand forward -b {input.bam} -o {output.bigwig} > {log} 2>&1
@@ -43,7 +44,7 @@ rule bigwigs_deeptools_rna_merged_minus:
     benchmark: OUTPUT_DIR + "/.benchmark/deeptools/merged/{group}_minus.tsv",
     message: "Making minus strand merged bigWig with deeptools for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         bamCoverage {params.options} -p {threads} --filterRNAstrand reverse --scaleFactor -1 -b {input.bam} -o {output.bigwig} > {log} 2>&1
@@ -70,7 +71,7 @@ rule bigwigs_bamnado_rna_merged_plus:
     benchmark: OUTPUT_DIR + "/.benchmark/bamnado/merged/{group}_plus.tsv",
     message: "Making plus strand merged bigWig with bamnado for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         export RAYON_NUM_THREADS={threads}
@@ -98,7 +99,7 @@ rule bigwigs_bamnado_rna_merged_minus:
     benchmark: OUTPUT_DIR + "/.benchmark/bamnado/merged/{group}_minus.tsv",
     message: "Making minus strand merged bigWig with bamnado for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         export RAYON_NUM_THREADS={threads}
@@ -139,7 +140,7 @@ rule bigwigs_homer_rna_merged:
     message:
         "Making plus strand merged bigWig with HOMER for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes} -url INSERT_URL -webdir {params.outdir} -strand separate {params.options} > {log} 2>&1 &&

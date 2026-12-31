@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.mcc import (
     get_n_cis_scaling_factor,
     get_mcc_bam_files_for_merge,
@@ -13,7 +14,7 @@ rule merge_mcc_bams:
         bam=temp(OUTPUT_DIR + "/mcc/{group}/{group}.bam"),
     threads: CONFIG.third_party_tools.samtools.merge.threads
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(
             initial_value=4, attempts=attempt, scale=SCALE_RESOURCES
@@ -39,7 +40,7 @@ use rule bam_index as bam_index_merged with:
     output:
         bai=OUTPUT_DIR + "/mcc/{group}/{group}.bam.bai",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
     log:
         OUTPUT_DIR + "/logs/bam_index_merged/{group}.log",
     benchmark:

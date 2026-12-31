@@ -8,26 +8,27 @@ channels:
   - defaults
 dependencies:
   # Testing environment (synced from pyproject.toml)
-  - python>=3.10
-  - click<=8.3.1
-  - cookiecutter<=2.6.0
-  - numpy>=1.24,<=2.1.0
-  - pandas>=2.0,<=2.3.3
-  - pandera<=0.27.0
+  - python>=3.11
+  - click<=8.5.1
+  - cookiecutter<=2.7.1
+  - numpy>=2,<=2.4.6
+  - pandas>=2,<3.0.0
+  - pandera<=0.32.1
   - pexpect<=4.9.0
   - pip
-  - pulp<=3.3.0
-  - pydantic<=2.12.5
+  - pulp<=3.3.2
+  - pybtex
+  - pydantic==2.13.4
   - pyyaml<=6.0.3
-  - rich<=14.2.0
+  - rich<=15.0.0
   - seaborn<=0.13.2
-  - snakemake-wrapper-utils<=0.8.0
-  - snakemake>=9.12.0,<=9.14.5
-  - typer<=0.21.1
+  - snakemake-wrapper-utils<=0.9.0
+  - snakemake>=9.12.0,<=9.27.2
+  - typer<=0.27.0
   - wget<=3.2
   - pip
   - pytest
   - pytest-cov
   - pytest-xdist
   - pip:
-      - tracknado>=0.3.1,<1.0.0
+      - tracknado>=0.3.2,<1.0.0

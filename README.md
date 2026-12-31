@@ -93,6 +93,16 @@ Alternatively, install using pip:
 pip install seqnado
 ```
 
+### SLURM clusters
+
+To submit jobs to SLURM (`--preset ss`), also install the executor plugin:
+
+```bash
+pip install "seqnado[slurm]"
+# or, in a mamba environment
+mamba install -c conda-forge -c bioconda snakemake-executor-plugin-slurm
+```
+
 ### Initialize SeqNado
 
 After installation, initialize your SeqNado environment:
@@ -203,7 +213,7 @@ seqnado pipeline --preset ss  # Detects all config files in current directory
 These presets configure Snakemake execution parameters for different environments. Our default presets are optimized for typical use cases on a SLURM based HPC cluster. These are saved in ~/.config/seqnado/ when you run `seqnado init` and can be customized as needed.
 
 - `--preset le` - Local execution (default, recommended for workstations)
-- `--preset lc` - Local execution using conda environments
+- `--preset lc` - Local execution without containers, using the tools in your active conda environment
 - `--preset ss` - SLURM scheduler (for HPC clusters)
 
 **Resource Management:**

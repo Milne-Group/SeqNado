@@ -146,7 +146,9 @@ def design(test_context: TestContext, assay: str, seqnado_run_dir: Path) -> Path
     # check the scaling-method wiring, and plain "chip" also backs the
     # multiomics test, which doesn't fabricate MLL2 and would break if the
     # config demanded a 2-member scaling group.
-    if assay == "chip-rx":
+    # cat reuses the same reads, and needs two samples to have two conditions to
+    # compare.
+    if assay in ("chip-rx", "cat"):
         mll_r1 = fastq_dest_dir / "chip-rx_MLL_1.fastq.gz"
         mll_r2 = fastq_dest_dir / "chip-rx_MLL_2.fastq.gz"
         if mll_r1.exists() and mll_r2.exists():

@@ -767,7 +767,13 @@ class SeqnadoOutputBuilder:
                     files.append(f"{self.output_dir}/bigwigs/{method_name}/subtraction/{c1}_vs_{c2}{strand}.bigWig")
 
             # Add spike-in normalized files if applicable
-            if getattr(self.config.assay_config, "has_spikein", False):
+            incompatible = BigWigFiles(
+                assay=self.assay, pileup_methods=[method]
+            ).incompatible_methods.get(method, [])
+            supports_spikein = DataScalingTechnique.SPIKEIN not in incompatible
+            if supports_spikein and getattr(
+                self.config.assay_config, "has_spikein", False
+            ):
                 spikein_config = getattr(self.config.assay_config, "spikein", None)
                 spikein_methods = spikein_config.method if spikein_config else []
                 for spikein_method in spikein_methods:
@@ -1192,10 +1198,14 @@ class SeqnadoOutputBuilder:
 
             groups = SampleGroups(groups=[])
 
+        # `rna_quantification` is optional, even for RNA
+        rna_quantification = getattr(
+            self.config.assay_config, "rna_quantification", None
+        )
         quantification_files = QuantificationFiles(
             assay=self.assay,
-            methods=[self.config.assay_config.rna_quantification.method]
-            if hasattr(self.config.assay_config, "rna_quantification")
+            methods=[rna_quantification.method]
+            if rna_quantification
             else [QuantificationMethod.FEATURE_COUNTS],
             names=self.samples.sample_names,
             groups=groups,

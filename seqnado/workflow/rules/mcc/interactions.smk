@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import define_samtools_sort_memory_requested, format_samtools_sort_options
 import pandas as pd
 
@@ -40,7 +41,7 @@ rule identify_ligation_junctions_grouped:
         mem="1GB",
     container: CONTAINERS.MCCNADO,
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     log: OUTPUT_DIR + "/logs/ligation_junctions/{group}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/ligation_junctions/{group}.tsv",
     message: "Identifying ligation junctions for group {wildcards.group}",
@@ -62,7 +63,7 @@ rule sort_ligation_junctions:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
     log: OUTPUT_DIR + "/logs/sort_ligation_junctions/{group}_{viewpoint}.log",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     benchmark: OUTPUT_DIR + "/.benchmark/sort_ligation_junctions/{group}_{viewpoint}.tsv",
     message: "Sorting ligation junctions for viewpoint {wildcards.viewpoint} in group {wildcards.group}",
     shell: """
@@ -79,7 +80,7 @@ rule bgzip_pairs:
     benchmark: OUTPUT_DIR + "/.benchmark/bgzip_pairs/{group}_{viewpoint}.tsv",
     message: "Bgzipping pairs file for viewpoint {wildcards.viewpoint} in group {wildcards.group}",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell: """
     bgzip -c {input.pairs} > {output.pairs}
     """
@@ -139,7 +140,7 @@ rule cooler:
         genome=CONFIG.genome.name,
     container: CONTAINERS.SEQNADO_PIPELINE
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     resources:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
@@ -167,7 +168,7 @@ rule zoomify_cooler:
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=1, attempts=attempt, scale=SCALE_RESOURCES),
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     container: CONTAINERS.SEQNADO_PIPELINE
     log: OUTPUT_DIR + "/logs/zoomify_cooler/{group}_{viewpoint}.log",
     benchmark: OUTPUT_DIR + "/.benchmark/zoomify_cooler/{group}_{viewpoint}.tsv",

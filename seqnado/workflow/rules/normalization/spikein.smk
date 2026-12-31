@@ -10,8 +10,8 @@ rule calculate_normalisation_factors_orlando:
     output:
         normalisation_table=OUTPUT_DIR + "/resources/orlando/normalisation_factors.tsv",
         normalisation_factors=OUTPUT_DIR + "/resources/orlando/normalisation_factors.json",
-    log: OUTPUT_DIR + "/logs/normalisation_factors.log",
-    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors.tsv",
+    log: OUTPUT_DIR + "/logs/normalisation_factors/orlando.log",
+    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors/orlando.tsv",
     message: "Calculating normalisation factors using Orlando method"
     script:
         "../../scripts/calculate_spikein_norm_orlando.py"
@@ -27,8 +27,8 @@ rule calculate_normalisation_factors_input:
     output:
         normalisation_table=OUTPUT_DIR + "/resources/with_input/normalisation_factors.tsv",
         normalisation_factors=OUTPUT_DIR + "/resources/with_input/normalisation_factors.json",
-    log: OUTPUT_DIR + "/logs/normalisation_factors.log",
-    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors.tsv",
+    log: OUTPUT_DIR + "/logs/normalisation_factors/with_input.log",
+    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors/with_input.tsv",
     message: "Calculating normalisation factors with input control"
     script:
         "../../scripts/calculate_spikein_norm_factors.py"
@@ -48,8 +48,8 @@ rule calculate_normalisation_factors_deseq2:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    log: OUTPUT_DIR + "/logs/normalisation_factors.log",
-    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors.tsv",
+    log: OUTPUT_DIR + "/logs/normalisation_factors/deseq2.log",
+    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors/deseq2.tsv",
     message: "Calculating DESeq2 spike-in normalisation factors"
     script:
         "../../scripts/calculate_spikein_norm_factors_deseq.R"
@@ -71,8 +71,8 @@ rule calculate_normalisation_factors_edger:
     resources:
         mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
         runtime=lambda wildcards, attempt: define_time_requested(initial_value=2, attempts=attempt, scale=SCALE_RESOURCES),
-    log: OUTPUT_DIR + "/logs/normalisation_factors.log",
-    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors.tsv",
+    log: OUTPUT_DIR + "/logs/normalisation_factors/edger.log",
+    benchmark: OUTPUT_DIR + "/.benchmark/normalisation_factors/edger.tsv",
     message: "Calculating edgeR spike-in normalisation factors"
     script:
         "../../scripts/calculate_spikein_norm_factors_edger.R"

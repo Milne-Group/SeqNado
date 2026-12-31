@@ -9,6 +9,7 @@ from .common import (
     get_fastq_paths,
     get_group_for_sample,
     get_scale_method,
+    names_to_constraint,
 )
 from .crispr import get_cutadapt_adapter_args
 from .geo import get_files_for_symlink, get_symlinked_files
@@ -41,6 +42,7 @@ __all__ = [
     "define_time_requested",
     "get_group_for_sample",
     "get_scale_method",
+    "names_to_constraint",
     "get_fastq_paths",
     "get_alignment_input",
     "format_deeptools_options",

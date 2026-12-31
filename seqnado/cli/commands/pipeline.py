@@ -16,6 +16,7 @@ from seqnado.cli.snakemake_builder import SnakemakeCommandBuilder
 from seqnado.cli.utils import (
     _configure_logging,
     _pkg_traversable,
+    require_executor_plugin,
     require_snakemake,
     resolve_profile,
     print_logo,
@@ -91,6 +92,7 @@ def _run_multiomics_pipeline(
         ):
             # Use resolved_profile_path from context if profile_path was None (Traversable case)
             final_profile_path = profile_path or resolved_profile_path
+            require_executor_plugin(final_profile_path)
                 
             if not Path(snakefile_path).exists():
                 logger.error(f"Snakefile_multi not found: {snakefile_path}")
@@ -318,6 +320,7 @@ def pipeline(
         ):
             # Use resolved_profile_path from context if profile_path was None (Traversable case)
             final_profile_path = profile_path or resolved_profile_path
+            require_executor_plugin(final_profile_path)
                 
             if not Path(snakefile_path).exists():
                 logger.error(

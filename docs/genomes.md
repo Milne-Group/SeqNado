@@ -152,7 +152,7 @@ Presets select a Snakemake execution profile. For genome builds, use a preset th
 |--------|-----------------|-------------|-------------|
 | `le`   | ❌ No | Local | Requires manual tool installation (not recommended for genome builds) |
 | `ls`   | ✅ Yes | Local | Singularity/Apptainer containers (recommended) |
-| `lc`   | ✅ Yes | Local | Conda + Singularity |
+| `lc`   | ❌ No | Local | No containers; tools must be in your active Conda environment |
 | `ld`   | ✅ Yes | Local | Docker + Conda |
 | `ss`   | ✅ Yes | SLURM cluster | Singularity/Apptainer containers on HPC |
 | `t`    | ✅ Yes | Local | Testing/development |

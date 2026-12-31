@@ -25,6 +25,7 @@ from generate_environments import (
     generate_environment_yml,
     generate_environment_minimal_yml,
     generate_testing_yml,
+    update_pipeline_environment_yml,
 )
 
 from update_bioconda_recipe import (
@@ -625,3 +626,27 @@ requirements:
         # Verify Jinja2 still works
         assert "{% set version" in updated
         assert "{{ version }}" in updated
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "filename, generate",
+    [
+        ("environment.yml", generate_environment_yml),
+        ("environment_minimal.yml", generate_environment_minimal_yml),
+        ("testing.yml", generate_testing_yml),
+        (
+            "containers/pipeline/environment_pipeline.yml",
+            update_pipeline_environment_yml,
+        ),
+    ],
+)
+def test_committed_environment_files_match_pyproject(tmp_path, filename, generate):
+    """If this fails, run: python .github/scripts/generate_environments.py"""
+    core_deps, _, py_req = parse_pyproject()
+    generate(core_deps, py_req, tmp_path / filename)
+
+    committed = Path(__file__).parents[2] / filename
+    assert yaml.safe_load(committed.read_text()) == yaml.safe_load(
+        (tmp_path / filename).read_text()
+    )

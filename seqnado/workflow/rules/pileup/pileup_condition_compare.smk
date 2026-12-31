@@ -10,6 +10,7 @@ pairwise subtractions. They are gated on:
 For RNA-seq, stranded bigwigs (_plus, _minus) are handled with strand wildcards.
 """
 
+from seqnado.workflow.helpers.common import names_to_constraint
 import itertools
 from seqnado import Assay
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested
@@ -71,8 +72,8 @@ if _PERFORM_COMPARISONS and len(_CONDITION_GROUPS) >= 2:
         message:
             "Aggregating bigwigs for condition {wildcards.condition} using {wildcards.pileup_method}",
         wildcard_constraints:
-            pileup_method="|".join([m.value for m in _PILEUP_METHODS]) if _PILEUP_METHODS else ".*",
-            condition="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
+            pileup_method=names_to_constraint(m.value for m in _PILEUP_METHODS),
+            condition=names_to_constraint(_CONDITION_GROUPS),
             strand="_plus|_minus|" if _IS_RNA else "|",
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
@@ -111,9 +112,9 @@ if _PERFORM_COMPARISONS and len(_CONDITION_GROUPS) >= 2:
         message:
             "Subtracting {wildcards.condition2} from {wildcards.condition1} bigwigs using {wildcards.pileup_method}",
         wildcard_constraints:
-            pileup_method="|".join([m.value for m in _PILEUP_METHODS]) if _PILEUP_METHODS else ".*",
-            condition1="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
-            condition2="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
+            pileup_method=names_to_constraint(m.value for m in _PILEUP_METHODS),
+            condition1=names_to_constraint(_CONDITION_GROUPS),
+            condition2=names_to_constraint(_CONDITION_GROUPS),
             strand="_plus|_minus|" if _IS_RNA else "|",
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
@@ -133,8 +134,8 @@ if _PERFORM_COMPARISONS and len(_CONDITION_GROUPS) >= 2:
     # Spike-in normalized rules (only if has_spikein is configured)
     _HAS_SPIKEIN = getattr(CONFIG.assay_config, "has_spikein", False)
     _SPIKEIN_METHODS = (
-        [s.value for s in CONFIG.assay_config.spike_in.method]
-        if (_HAS_SPIKEIN and CONFIG.assay_config.spike_in and CONFIG.assay_config.spike_in.method)
+        [s.value for s in CONFIG.assay_config.spikein.method]
+        if (_HAS_SPIKEIN and CONFIG.assay_config.spikein and CONFIG.assay_config.spikein.method)
         else []
     )
 
@@ -169,9 +170,9 @@ if _PERFORM_COMPARISONS and len(_CONDITION_GROUPS) >= 2:
             message:
                 "Aggregating spike-in normalized bigwigs for condition {wildcards.condition} ({wildcards.spikein_method}) using {wildcards.pileup_method}",
             wildcard_constraints:
-                pileup_method="|".join([m.value for m in _PILEUP_METHODS]) if _PILEUP_METHODS else ".*",
-                spikein_method="|".join(_SPIKEIN_METHODS) if _SPIKEIN_METHODS else ".*",
-                condition="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
+                pileup_method=names_to_constraint(m.value for m in _PILEUP_METHODS),
+                spikein_method=names_to_constraint(_SPIKEIN_METHODS),
+                condition=names_to_constraint(_CONDITION_GROUPS),
                 strand="_plus|_minus|" if _IS_RNA else "|",
             resources:
                 mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),
@@ -210,10 +211,10 @@ if _PERFORM_COMPARISONS and len(_CONDITION_GROUPS) >= 2:
             message:
                 "Subtracting spike-in normalized {wildcards.condition2} from {wildcards.condition1} bigwigs ({wildcards.spikein_method}) using {wildcards.pileup_method}",
             wildcard_constraints:
-                pileup_method="|".join([m.value for m in _PILEUP_METHODS]) if _PILEUP_METHODS else ".*",
-                spikein_method="|".join(_SPIKEIN_METHODS) if _SPIKEIN_METHODS else ".*",
-                condition1="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
-                condition2="|".join(_CONDITION_GROUPS) if _CONDITION_GROUPS else ".*",
+                pileup_method=names_to_constraint(m.value for m in _PILEUP_METHODS),
+                spikein_method=names_to_constraint(_SPIKEIN_METHODS),
+                condition1=names_to_constraint(_CONDITION_GROUPS),
+                condition2=names_to_constraint(_CONDITION_GROUPS),
                 strand="_plus|_minus|" if _IS_RNA else "|",
             resources:
                 mem=lambda wildcards, attempt: define_memory_requested(initial_value=8, attempts=attempt, scale=SCALE_RESOURCES),

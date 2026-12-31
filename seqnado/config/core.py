@@ -170,7 +170,7 @@ class MethylationAssayConfig(BaseAssayConfig, MethylationMixin):
     # not standard pileup methods, so bigwigs config is not applicable
     bigwigs: None = None
     methylation: MethylationConfig | None = None
-    ucsc_hub: None
+    ucsc_hub: None = None
     create_heatmaps: bool = False
 
 
@@ -405,7 +405,7 @@ class SeqnadoConfig(BaseModel):
     @classmethod
     def create_assay_config(cls, assay: Assay, **kwargs) -> AssaySpecificConfig:
         """Create the appropriate assay config for the given assay type."""
-        config_class = cls._ASSAY_CONFIG_MAP.get(assay)
+        config_class = ASSAY_CONFIG_MAP.get(assay)
         if config_class is None:
             raise ValueError(
                 f"No configuration class available for assay {assay.value}"
