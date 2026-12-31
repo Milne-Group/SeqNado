@@ -1120,7 +1120,7 @@ class MCCSection(ProtocolSection):
 
         # FLASH2 parameters
         # rule flash takes no configurable arguments.
-        flash_params = "-z -D -e 100000"
+        flash_params = "-z"
 
         # Get bowtie2 parameters
         bowtie2_options = tool_arguments("bowtie2", "align", "command_line_arguments", default="--very-sensitive")
@@ -1140,7 +1140,7 @@ class MCCSection(ProtocolSection):
 
         lines = [
             f"Due to the high degree of duplication in the data, the MCCNado package (v{self.versions.get('mccnado', 'unknown')}) was used to deduplicate reads based on exact sequence matches.",
-            f"FLASH2 (v{self.versions.get('flash2', 'unknown')}) was used to merge inward-overlapping paired-end reads with the following parameters: {flash_params}.",
+            f"FLASH2 (v{self.versions.get('flash2', 'unknown')}) was used to merge overlapping paired-end reads with the following parameters: {flash_params}.",
             f"Viewpoint sequences were extracted and indexed using samtools faidx (v{self.versions.get('samtools', 'unknown')}).",
             f"Reads were aligned to viewpoint oligonucleotide sequences using minimap2 (v{self.versions.get('minimap2', 'unknown')}) with parameters: {minimap2_options}.",
             f"MCCNado (v{self.versions.get('mccnado', 'unknown')}) was used to split the aligned reads based on CIGAR strings into segments containing viewpoint and non-viewpoint sequences.",

@@ -1,11 +1,8 @@
 """Behaviour of the FLASH2 command used by ``rule flash`` (MCC read merging).
 
 The command is read from the rule itself and run on pairs whose correct outcome
-is known. The expected outcomes are those of FLASH 1.2.11 with default options,
-which the rule used before. Skipped unless ``flash2`` is on the PATH; the
-direct comparison also needs ``flash``. For example::
-
-    pixi exec --spec flash2==2.2.00 -c bioconda -c conda-forge sh -c 'command -v flash2'
+is known: a merged read must equal the sequenced fragment. Skipped unless
+``flash2`` is on the PATH.
 """
 
 from __future__ import annotations
@@ -44,7 +41,10 @@ def revcomp(seq: str) -> str:
 
 
 def build_pairs() -> dict[str, tuple[str, str, str, str | None]]:
-    """Return name -> (read 1, read 2, quality character, expected merge or None)."""
+    """Return name -> (read 1, read 2, quality character, expected merge or None).
+
+    Names starting with ``lowqual`` are expected to be discarded.
+    """
     rng = random.Random(42)
 
     def dna(length: int) -> str:
@@ -64,18 +64,20 @@ def build_pairs() -> dict[str, tuple[str, str, str, str | None]]:
     inward("inward_unequal_lengths", 130, 100, 60)
     inward("lowqual_overlap", 150, qual="#")  # Q2 throughout
 
-    # Outward: read 1 starts inside read 2, so their 5' ends face apart.
+    # Outward: each read runs past the start of its mate, so the fragment is
+    # the overlap. FLASH2 needs 35 bp of overlap to merge these.
     for name, overlap in (("outward_overlap_50", 50), ("outward_overlap_20", 20)):
         seq = dna(200 - overlap)
-        pairs[name] = (seq[-100:], revcomp(seq[:100]), "I", None)
+        fragment = seq[-100:100] if overlap >= 35 else None
+        pairs[name] = (seq[-100:], revcomp(seq[:100]), "I", fragment)
     # Fragment shorter than the reads, with the adapter left untrimmed.
     seq = dna(60)
     read1 = seq + ADAPTER[:40]
     read2 = revcomp(seq) + ADAPTER[-40:]
-    pairs["outward_adapter_readthrough"] = (read1, read2, "I", None)
+    pairs["outward_adapter_readthrough"] = (read1, read2, "I", seq)
 
     pairs["unmerged_no_overlap"] = (dna(100), dna(100), "I", None)
-    pairs["unmerged_lowqual"] = (dna(100), dna(100), "#", None)
+    pairs["lowqual_no_overlap"] = (dna(100), dna(100), "#", None)
     seq = dna(195)  # 5 bp overlap, below the 10 bp minimum
     pairs["unmerged_short_overlap"] = (seq[:100], revcomp(seq[-100:]), "I", None)
     seq = dna(150)
@@ -151,11 +153,16 @@ def test_pairs_are_conserved(pairs, flash2_output):
     unmerged = set(flash2_output["notCombined_1"])
     assert unmerged == set(flash2_output["notCombined_2"])
     assert not merged & unmerged
-    assert merged | unmerged == set(pairs)
+    discarded = {name for name in pairs if name.startswith("lowqual")}
+    assert merged | unmerged == set(pairs) - discarded
 
 
 def test_merged_orientation_and_length(pairs, flash2_output):
-    expected = {name: pair[3] for name, pair in pairs.items() if pair[3]}
+    expected = {
+        name: pair[3]
+        for name, pair in pairs.items()
+        if pair[3] and not name.startswith("lowqual")
+    }
     merged = flash2_output["extendedFrags"]
     assert set(merged) == set(expected)
     # Equal to the fragment on the read 1 strand, not its reverse complement.
@@ -168,9 +175,3 @@ def test_unmerged_reads_are_unchanged(pairs, flash2_output):
         for name, (seq, qual) in flash2_output[f"notCombined_{mate}"].items():
             assert seq == pairs[name][mate - 1], f"{name} read {mate}"
             assert qual == pairs[name][2] * len(seq)
-
-
-@pytest.mark.skipif(shutil.which("flash") is None, reason="FLASH 1.x not installed")
-def test_same_output_as_flash1(tmp_path, pairs, flash2_output):
-    old = "flash {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z > {log} 2>&1"
-    assert flash2_output == merge(tmp_path, old, pairs)

@@ -46,10 +46,8 @@ rule flash:
     benchmark: OUTPUT_DIR + "/.benchmark/flash/{sample}.tsv",
     message: "Merging overlapping paired-end reads for sample {wildcards.sample} using FLASH2",
     shell:
-        # FLASH2 differs from FLASH 1.2.11 by default, so two options restore
-        # the old behaviour: -D keeps low-quality pairs (FLASH2 discards them)
-        # and a -e longer than any read stops outie pairs being merged (FLASH2
-        # always tries outies; its -O option does nothing).
+        # FLASH2 defaults: pairs that are mostly Q2 or below are discarded, and
+        # reads that run past a short fragment are merged to the fragment itself.
         """
-        flash2 {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z -D -e 100000 > {log} 2>&1
+        flash2 {input.fq1} {input.fq2} -o {params.outdir} -t {threads} -z > {log} 2>&1
         """
