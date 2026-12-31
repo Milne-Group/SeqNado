@@ -15,7 +15,7 @@ jobs:
           submodules: true
 
       - name: Setup Conda environment and install SeqNado
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: testing.yml
           miniforge-version: latest
@@ -44,7 +44,7 @@ jobs:
           submodules: true
 
       - name: Setup Conda environment and install SeqNado
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: testing.yml
           miniforge-version: latest
@@ -73,7 +73,7 @@ jobs:
           submodules: true
 
       - name: Setup Conda environment and install SeqNado
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: testing.yml
           miniforge-version: latest
@@ -113,7 +113,7 @@ jobs:
           sudo rm -rf /var/lib/apt/lists/*
 
       - name: Setup Conda environment and install SeqNado
-        uses: conda-incubator/setup-miniconda@v3
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: testing.yml
           miniforge-version: latest
