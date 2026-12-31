@@ -2054,6 +2054,49 @@ class TestConditionBigwigFiles:
         assert any("spikein/orlando/subtraction/ctrl_vs_treat.bigWig" in f for f in files_list)
         assert any("spikein/orlando/subtraction/treat_vs_ctrl.bigWig" in f for f in files_list)
 
+    def test_condition_spikein_files_skip_homer(self, tmp_path):
+        """No rule makes spike-in tracks with HOMER, so none may be requested."""
+        from seqnado.config.configs import SpikeInConfig
+
+        star = tmp_path / "star"
+        star.mkdir()
+        cfg = SeqnadoConfig(
+            assay=Assay.CHIP,
+            project=dict(name="p"),
+            genome=GenomeConfig(name="hg38", index=STARIndex(prefix=star)),
+            metadata=tmp_path / "m.csv",
+            assay_config=ChIPAssayConfig(
+                bigwigs=BigwigConfig(
+                    pileup_method=[PileupMethod.HOMER, PileupMethod.DEEPTOOLS],
+                    perform_comparisons=True,
+                ),
+                spikein=SpikeInConfig(method=[SpikeInMethod.ORLANDO]),
+            ),
+        )
+        groups = SampleGroupings(
+            groupings={
+                "condition": SampleGroups(
+                    groups=[
+                        SampleGroup(name="ctrl", samples=["s1"]),
+                        SampleGroup(name="treat", samples=["s2"]),
+                    ],
+                )
+            }
+        )
+        builder = SeqnadoOutputBuilder(
+            Assay.CHIP,
+            _small_collection(tmp_path),
+            cfg,
+            sample_groupings=groups,
+            output_dir="out",
+        )
+        builder.add_condition_bigwig_files()
+        files = builder.build().files
+
+        assert not [f for f in files if "homer/spikein" in f]
+        assert "out/bigwigs/homer/aggregated/ctrl.bigWig" in files
+        assert "out/bigwigs/deeptools/spikein/orlando/aggregated/ctrl.bigWig" in files
+
     def test_add_condition_bigwig_files_rna_stranded(self, tmp_path):
         """Test that RNA condition bigwig files include _plus and _minus strand suffixes."""
         from seqnado.config.core import RNAAssayConfig

@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import (
     format_bamnado_options,
     define_memory_requested,
@@ -35,7 +36,7 @@ if CONFIG.third_party_tools.deeptools is not None:
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/" + DataScalingTechnique.PER_GROUP.value + "/{scaling_method}/{group}.tsv",
         message: "Making {wildcards.scaling_method}-scaled merged bigWig with deeptools for group {wildcards.group}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             bamCoverage -b {input.bam} -o {output.bigwig} --scaleFactor {params.scale} -p {threads} {params.options} > {log} 2>&1
@@ -65,7 +66,7 @@ if CONFIG.third_party_tools.deeptools is not None:
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/spikein/{spikein_method}/{group}.tsv",
         message: "Making spike-in normalized merged bigWig with deeptools for group {wildcards.group} using {wildcards.spikein_method}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             bamCoverage -b {input.bam} -o {output.bigwig} --scaleFactor {params.scale} -p {threads} {params.options} > {log} 2>&1
@@ -87,12 +88,12 @@ if CONFIG.third_party_tools.bamnado is not None:
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
             runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.BAMNADO
         log: OUTPUT_DIR + "/logs/bigwigs/bamnado/merged/" + DataScalingTechnique.PER_GROUP.value + "/{scaling_method}/{group}.log",
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/bamnado/merged/" + DataScalingTechnique.PER_GROUP.value + "/{scaling_method}/{group}.tsv",
         message: "Making {wildcards.scaling_method}-scaled merged bigWig with bamnado for group {wildcards.group}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             export RAYON_NUM_THREADS={threads}
@@ -113,12 +114,12 @@ if CONFIG.third_party_tools.bamnado is not None:
         resources:
             mem=lambda wildcards, attempt: define_memory_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
             runtime=lambda wildcards, attempt: define_time_requested(initial_value=4, attempts=attempt, scale=SCALE_RESOURCES),
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.BAMNADO
         log: OUTPUT_DIR + "/logs/bigwigs/bamnado/merged/spikein/{spikein_method}/{group}.log",
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/bamnado/merged/spikein/{spikein_method}/{group}.tsv",
         message: "Making spike-in normalized merged bigWig with bamnado for group {wildcards.group} using {wildcards.spikein_method}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             export RAYON_NUM_THREADS={threads}

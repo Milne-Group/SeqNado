@@ -1,10 +1,13 @@
 """Tests for seqnado.workflow.helpers.common module."""
 
+import re
+
 import pytest
 
 from seqnado import DataScalingTechnique
 from seqnado.config.third_party_tools import CommandLineArguments
 from seqnado.workflow.helpers.common import (
+    names_to_constraint,
     define_memory_requested,
     define_samtools_sort_memory_requested,
     format_memory_mib,
@@ -187,3 +190,38 @@ def test_define_samtools_sort_memory_requested(options: str, kwargs: dict, expec
 def test_define_samtools_sort_memory_requested_rejects_invalid():
     with pytest.raises(ValueError, match="Invalid samtools sort -m"):
         define_samtools_sort_memory_requested(CommandLineArguments(value="-m lots"), threads=1)
+
+
+@pytest.mark.unit
+class TestNamesToConstraint:
+    """Checked through Snakemake's own matching, as that is what must agree."""
+
+    @staticmethod
+    def match(names: list[str], path: str) -> str | None:
+        from snakemake.io import regex_from_filepattern, update_wildcard_constraints
+
+        pattern = update_wildcard_constraints(
+            "merged/{group}.bam", {"group": names_to_constraint(names)}, {}
+        )
+        found = re.match(regex_from_filepattern(pattern), path)
+        return found["group"] if found else None
+
+    def test_no_names_matches_nothing(self):
+        """An empty constraint would match every group instead."""
+        assert self.match([], "merged/anything.bam") is None
+        assert self.match([], "merged/.bam") is None
+
+    @pytest.mark.parametrize("name", ["wt", "wt_2", "1h_dcbp1", "a-b"])
+    def test_matches_each_name_in_full(self, name):
+        assert self.match(["wt", "wt_2", "1h_dcbp1", "a-b"], f"merged/{name}.bam") == name
+
+    @pytest.mark.parametrize("other", ["wt_3", "w", "x/wt", "wt/x"])
+    def test_rejects_other_names(self, other):
+        assert self.match(["wt", "wt_2"], f"merged/{other}.bam") is None
+
+    def test_special_characters_are_literal(self):
+        assert self.match(["a.b"], "merged/a.b.bam") == "a.b"
+        assert self.match(["a.b"], "merged/axb.bam") is None
+
+    def test_accepts_a_generator(self):
+        assert names_to_constraint(n for n in ("b", "a", "a")) == "a|b"

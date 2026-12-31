@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import format_bamnado_options
 import itertools
 from seqnado.workflow.helpers.mcc import (
@@ -52,8 +53,8 @@ use rule bigwigs_mcc_replicates as bigwigs_mcc_grouped_norm with:
     output:
         bigwig=OUTPUT_DIR + "/bigwigs/mcc/n_cis/{group}_{viewpoint_group}.bigWig",
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
-        viewpoint_group="|".join(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
+        viewpoint_group=names_to_constraint(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
     params:
         scale_factor=lambda wc: get_n_cis_scaling_factor(wc, OUTPUT_DIR=OUTPUT_DIR),
         options=format_bamnado_options(CONFIG.third_party_tools.bamnado.bam_coverage.command_line_arguments, raw_counts=True),
@@ -78,8 +79,8 @@ use rule bigwigs_mcc_replicates as bigwigs_mcc_grouped_raw with:
         scale_factor=1,
         options=format_bamnado_options(CONFIG.third_party_tools.bamnado.bam_coverage.command_line_arguments, raw_counts=True),
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
-        viewpoint_group="|".join(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
+        viewpoint_group=names_to_constraint(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
     log:
         OUTPUT_DIR + "/logs/bigwig/{group}_{viewpoint_group}_" + DataScalingTechnique.PER_SAMPLE.value + ".log",
     benchmark:

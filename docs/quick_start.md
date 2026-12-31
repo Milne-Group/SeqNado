@@ -28,6 +28,8 @@ mamba create -n seqnado -c bioconda seqnado
 mamba activate seqnado
 ```
 
+Running on a SLURM cluster? Also install the [SLURM executor plugin](installation.md#slurm-clusters).
+
 ### 2. Initialise SeqNado
 
 The `seqnado init` command initializes the SeqNado user environment. This step ensures that the necessary configuration files and dependencies are set up for the package to function correctly.
@@ -229,7 +231,7 @@ seqnado pipeline [OPTIONS] [ASSAY]
 |--------|------------------------|-------------|
 | `le`   | `local_environment`    | Local execution, no containers (default) |
 | `ls`   | `local_singularity`    | Local execution with Apptainer/Singularity |
-| `lc`   | `local_conda`          | Local execution with Conda + Apptainer |
+| `lc`   | `local_conda`          | Local execution, no containers; tools must be in your active Conda environment |
 | `ld`   | `local_docker`         | Local execution with Conda + Docker |
 | `ss`   | `slurm_singularity`    | SLURM cluster with Apptainer |
 | `t`    | Test                   | For testing and development |

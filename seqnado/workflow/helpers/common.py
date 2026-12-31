@@ -4,10 +4,22 @@ import argparse
 import math
 import re
 import shlex
+from collections.abc import Iterable
 from typing import Dict, List, Union
 
 from seqnado import DataScalingTechnique
 from seqnado.config.third_party_tools import CommandLineArguments
+
+
+def names_to_constraint(names: Iterable[str]) -> str:
+    """
+    Build a Snakemake wildcard constraint that matches exactly the given names.
+
+    With no names the result matches nothing. A bare ``"|".join([])`` would be
+    an empty string, which Snakemake treats as *unconstrained*: the rule then
+    claims files that belong to other rules.
+    """
+    return "|".join(re.escape(name) for name in sorted(set(names))) or "(?!)"
 
 
 def define_memory_requested(

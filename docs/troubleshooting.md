@@ -50,6 +50,20 @@ mamba activate seqnado
 pip install seqnado
 ```
 
+### NumPy conflict when installing the SLURM plugin
+
+```
+seqnado 1.1.0 requires numpy<=2.2.6, but you have numpy 2.5.5 which is incompatible.
+```
+
+**Cause:** SeqNado 1.1.0 allows NumPy up to 2.2.6, but recent versions of `snakemake-executor-plugin-slurm` need a newer one.
+
+**Fix:** Upgrade to a SeqNado release after 1.1.0. To stay on 1.1.0, let pip choose a matching plugin version:
+
+```bash
+pip install "seqnado[slurm]==1.1.0"
+```
+
 ---
 
 ## Initialisation (`seqnado init`)
@@ -343,6 +357,41 @@ DataFrameSchema 'DesignDataFrame' failed element-wise validator ...: <Check chec
 ```bash
 mamba activate seqnado
 ```
+
+### SLURM executor plugin is not installed
+
+```
+The Snakemake profile ... uses the 'slurm' executor, but its plugin is not installed.
+```
+
+SeqNado 1.1.0 and earlier show Snakemake's own message instead:
+
+```
+seqnado: error: argument --executor/-e: invalid choice: 'slurm' (choose from local, dryrun, touch)
+```
+
+**Cause:** The `ss` preset submits jobs through a Snakemake plugin that is installed separately. This often happens after moving to a new environment.
+
+**Fix:** Install it in the environment you run SeqNado from:
+
+```bash
+pip install "seqnado[slurm]"
+# or
+mamba install -c conda-forge -c bioconda snakemake-executor-plugin-slurm
+```
+
+### Snakemake looks for FASTQ files named after a condition
+
+```
+MissingInputException: Missing input files for rule trimgalore_paired:
+    seqnado_output/cat/fastqs/1h_dcbp1_1.fastq.gz
+```
+
+Here `1h_dcbp1` is a value from the `condition` column, not a sample.
+
+**Cause:** A bug in SeqNado 1.1.0 and earlier, when `perform_comparisons` and spike-in normalisation are both on. Your design file is not at fault. The same setup can also stop with `object has no attribute 'spike_in'`. For assays other than RNA, 1.1.0 also fails to build comparisons without spike-in, with a missing input error for the `aggregated/` files.
+
+**Fix:** Upgrade to a SeqNado release after 1.1.0. Until then, set `perform_comparisons: false`; the per-sample spike-in tracks are not affected.
 
 ### Config file not found
 

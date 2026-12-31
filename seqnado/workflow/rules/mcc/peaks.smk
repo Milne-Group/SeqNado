@@ -1,3 +1,6 @@
+from seqnado.workflow.helpers.common import names_to_constraint
+
+
 rule call_mcc_peaks:
     input:
         bigwig=OUTPUT_DIR + "/bigwigs/mcc/{group}_{viewpoint_group}.bigWig",
@@ -12,8 +15,8 @@ rule call_mcc_peaks:
         options=str(CONFIG.third_party_tools.lanceotron_mcc.command_line_arguments),
     threads: CONFIG.third_party_tools.lanceotron_mcc.threads
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
-        viewpoint_group="|".join(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names),
+        viewpoint_group=names_to_constraint(VIEWPOINT_TO_GROUPED_VIEWPOINT.values()),
     container:
         CONTAINERS.MCC_PEAKS
     resources:

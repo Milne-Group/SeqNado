@@ -28,7 +28,7 @@ def test_pipeline(
     if assay == "mcc":
         # Extract condition from sample_id
         df["condition"] = df["sample_id"].str.split("-").str[1].str.split("_").str[0]
-    elif assay in ("atac", "chip", "chip-rx", "rna", "rna-rx"):
+    elif assay in ("atac", "cat", "chip", "chip-rx", "rna", "rna-rx"):
         # Add conditions by splitting samples evenly: first half ctrl, second half treat
         if "condition" not in df.columns:
             mid = len(df) // 2

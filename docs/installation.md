@@ -31,6 +31,20 @@ SeqNado is also available on PyPI. To install:
 pip install seqnado
 ```
 
+## SLURM clusters
+
+Submitting jobs to SLURM (`--preset ss`) needs Snakemake's SLURM executor plugin. It is a separate package, so install it in the same environment as SeqNado:
+
+```bash
+# Installed SeqNado with pip
+pip install "seqnado[slurm]"
+
+# Installed SeqNado with mamba
+mamba install -c conda-forge -c bioconda snakemake-executor-plugin-slurm
+```
+
+A new environment needs the plugin again, even if your Snakemake profile is unchanged.
+
 ## Initialize after install
 
 Once installed, initialize SeqNado in your environment:

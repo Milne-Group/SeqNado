@@ -32,6 +32,8 @@ assay_config:
       - tmm
       - median-of-ratios
       - cpm
+    # MLL and MLL2 get different conditions, so spike-in comparisons really run
+    perform_comparisons: True
   plot_with_plotnado: True
   create_heatmaps: True
   create_dataset: True

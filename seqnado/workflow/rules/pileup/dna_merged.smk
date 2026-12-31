@@ -1,3 +1,4 @@
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested, format_deeptools_options
 
 if CONFIG.third_party_tools.bamnado is not None:
@@ -16,12 +17,12 @@ if CONFIG.third_party_tools.bamnado is not None:
             runtime=lambda wildcards, attempt: define_time_requested(initial_value=6, attempts=attempt, scale=SCALE_RESOURCES),
         threads:
             CONFIG.third_party_tools.bamnado.bam_coverage.threads,
-        container: CONTAINERS.SEQNADO_PIPELINE
+        container: CONTAINERS.BAMNADO
         log: OUTPUT_DIR + "/logs/bigwigs/bamnado/merged/{group}.log",
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/bamnado/merged/{group}.tsv",
         message: "Making bigWig with bamnado for merged sample {wildcards.group}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             export RAYON_NUM_THREADS={threads}
@@ -53,7 +54,7 @@ if CONFIG.third_party_tools.deeptools is not None:
         benchmark: OUTPUT_DIR + "/.benchmark/bigwigs/deeptools/merged/{group}.tsv",
         message: "Making bigWig with deeptools for merged sample {wildcards.group}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             bamCoverage {params.options} -p {threads} -b {input.bam} -o {output.bigwig} > {log} 2>&1
@@ -90,7 +91,7 @@ if CONFIG.third_party_tools.homer is not None:
         message:
             "Making bigWig with HOMER for merged sample {wildcards.group}"
         wildcard_constraints:
-            group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+            group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
             makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes} -url INSERT_URL -webdir {params.outdir} {params.options} > {log} 2>&1 &&

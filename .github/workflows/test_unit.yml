@@ -41,10 +41,25 @@ jobs:
           if [ "${{ matrix.test-type }}" == "unit" ]; then
             pytest tests/unit --maxfail=1 --disable-warnings -q
           elif [ "${{ matrix.test-type }}" == "integration" ]; then
-            pytest tests/integration --maxfail=1 --disable-warnings -q
+            pytest tests/integration --maxfail=1 --disable-warnings -q -n auto
           elif [ "${{ matrix.test-type }}" == "cli" ]; then
             pytest tests/cli --maxfail=1 --disable-warnings -q
           else
             echo "Unknown test type: ${{ matrix.test-type }}"
             exit 1
           fi
+
+  resolve-extras:
+    # The SLURM plugin and SeqNado both limit NumPy, and have conflicted before
+    name: Dependencies resolve with SLURM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolve seqnado[slurm]
+        run: pip install --dry-run ".[slurm]"

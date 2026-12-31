@@ -1,5 +1,6 @@
 # Define rules for generating merged SAF files and counting reads using featureCounts
 # Requires a rule to generate the merged peak files beforehand
+from seqnado.workflow.helpers.common import names_to_constraint
 from seqnado.workflow.helpers.common import define_time_requested, define_memory_requested
 from seqnado.workflow.helpers.quant import get_bams_to_count_grouped, correct_featurecounts_options_for_peaks
 
@@ -18,7 +19,7 @@ rule merged_saf:
     benchmark: OUTPUT_DIR + "/.benchmark/readcounts/feature_counts/{group}_saf.tsv",
     message: "Generating SAF file from merged peaks for group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names)    
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names)
     shell: """
     awk 'BEGIN{{OFS="\t"}}{{print $1":"$2"-"$3,$1,$2,$3,"*"}}' {input.peaks} > {output.saf}
     """
@@ -42,7 +43,7 @@ rule merged_counts:
     benchmark: OUTPUT_DIR + "/.benchmark/readcounts/feature_counts/{group}_counts.tsv",
     message: "Running featureCounts to quantify reads for merged peaks in group {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping("consensus").group_names)
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping("consensus").group_names)
     shell: """
     featureCounts \
     -a {input.saf} \

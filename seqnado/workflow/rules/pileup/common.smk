@@ -1,3 +1,6 @@
+from seqnado.workflow.helpers.common import names_to_constraint
+
+
 rule tag_directory:
     input:
         bam=OUTPUT_DIR + "/aligned/{sample}.bam",
@@ -54,7 +57,7 @@ rule tag_directory_merged:
     message:
         "Making tag directory with HOMER for merged sample {wildcards.group}"
     wildcard_constraints:
-        group="|".join(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
+        group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
     shell:
         """
         makeTagDirectory {output.homer_tag_directory} {input.bam} {params.options} > {log} 2>&1

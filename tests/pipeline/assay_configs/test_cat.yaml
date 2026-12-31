@@ -10,3 +10,7 @@ assay_config:
       - deeptools
     binsize: 10
     scale_methods: null
+    perform_comparisons: True
+  peak_calling:
+    method:
+      - seacr

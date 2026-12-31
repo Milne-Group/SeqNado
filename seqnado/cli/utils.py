@@ -253,6 +253,61 @@ def require_snakemake() -> None:
         raise typer.Exit(code=ExitCode.COMMAND_NOT_FOUND)
 
 
+_BUILTIN_EXECUTORS = {"local", "dryrun", "touch"}
+
+
+def _profile_executor(profile_path: Path) -> Optional[str]:
+    """Return the `executor` set in a Snakemake profile, or None if there is none."""
+    import yaml
+
+    # Snakemake prefers a versioned config (e.g. config.v8+.yaml) over config.yaml
+    candidates = [
+        *sorted(profile_path.glob("config.v*+.yaml"), reverse=True),
+        profile_path / "config.yaml",
+    ]
+    for config in candidates:
+        if not config.is_file():
+            continue
+        try:
+            executor = (yaml.safe_load(config.read_text()) or {}).get("executor")
+        except (yaml.YAMLError, AttributeError, OSError):
+            return None  # Not for us to judge: let Snakemake report it
+        return str(executor) if executor else None
+    return None
+
+
+def require_executor_plugin(profile_path: Optional[Path]) -> None:
+    """
+    Check that the Snakemake executor plugin a profile needs is installed.
+
+    Without it, Snakemake stops with "invalid choice: 'slurm'", which does not say
+    that a package is missing. Raises typer.Exit with code 127 if it is absent.
+    """
+    import shutil
+    from importlib.util import find_spec
+
+    executor = _profile_executor(profile_path) if profile_path else None
+    if executor is None or executor in _BUILTIN_EXECUTORS:
+        return
+
+    # If Snakemake runs from another environment, we cannot see its plugins
+    snakemake = shutil.which("snakemake")
+    if snakemake and Path(snakemake).parent != Path(sys.executable).parent:
+        return
+
+    if find_spec(f"snakemake_executor_plugin_{executor.replace('-', '_')}") is None:
+        package = f"snakemake-executor-plugin-{executor}"
+        extra = {"slurm": "slurm", "aws-batch": "aws"}.get(executor)
+        pip_target = f'"seqnado[{extra}]"' if extra else package
+        logger.error(
+            f"The Snakemake profile {profile_path} uses the '{executor}' executor, "
+            f"but its plugin is not installed. Install it with "
+            f"`pip install {pip_target}` or "
+            f"`mamba install -c conda-forge -c bioconda {package}`."
+        )
+        raise typer.Exit(code=ExitCode.COMMAND_NOT_FOUND)
+
+
 def validate_assay(assay: str) -> None:
     """
     Validate an assay name against available assay types.
