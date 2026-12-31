@@ -29,7 +29,7 @@ rule align_paired:
     shell: f"""
     bowtie2 \
         -p {{threads}} \
-        -x {{params.index}} \
+        -x {{params.index:q}} \
         -1 {{input.fq1}} \
         -2 {{input.fq2}} \
         {{params.rg}} \
@@ -65,7 +65,7 @@ rule align_single:
     shell: f"""
     bowtie2 \
         -p {{threads}} \
-        -x {{params.index}} \
+        -x {{params.index:q}} \
         -U {{input.fq1}} \
         {{params.rg}} \
         {{params.options}} \

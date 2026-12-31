@@ -25,7 +25,7 @@ rule feature_counts:
     message: "Running featureCounts to quantify reads for all samples"
     shell: """    
     featureCounts \
-    -a {input.annotation} \
+    -a {input.annotation:q} \
     -F {params.annotation_format} \
     -T {threads} \
     --donotsort \

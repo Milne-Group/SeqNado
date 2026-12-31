@@ -75,7 +75,7 @@ rule bigwigs_homer_rna:
         "Making bigWig with HOMER for sample {wildcards.sample}"
     shell:
         """
-    makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes} -url INSERT_URL -webdir {params.outdir} -strand separate {params.options} > {log} 2>&1 &&
+    makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes:q} -url INSERT_URL -webdir {params.outdir} -strand separate {params.options} > {log} 2>&1 &&
     mv {params.temp_bw_plus} {output.bw_plus} &&
     mv {params.temp_bw_minus} {output.bw_minus}
     """

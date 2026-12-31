@@ -26,7 +26,7 @@ rule samtools_faidx:
         "Indexing FASTA with samtools faidx for {wildcards.genome}"
     shell:
         """
-        samtools faidx -@ {threads} {input.fasta} 2>&1 | tee {log}
+        samtools faidx -@ {threads} {input.fasta:q} 2>&1 | tee {log:q}
         """
 
 
@@ -51,8 +51,8 @@ rule build_bowtie2:
     shell:
         """
         bowtie2-build --threads {threads} \
-            {input.fasta} \
-            {params.prefix} 2>&1 | tee {log}
+            {input.fasta:q} \
+            {params.prefix:q} 2>&1 | tee {log:q}
         """
 
 
@@ -75,23 +75,23 @@ rule build_star:
         "Building STAR index for {wildcards.genome}"
     shell:
         """
-        mkdir -p {output.genome_dir}
+        mkdir -p {output.genome_dir:q}
 
-        genome_length=$(awk '/^>/ {{next}} {{sum+=length($0)}} END {{print sum}}' {input.fasta})
+        genome_length=$(awk '/^>/ {{next}} {{sum+=length($0)}} END {{print sum}}' {input.fasta:q})
         recommended_value=$(awk -v gl="$genome_length" 'BEGIN {{ v=int(log(gl)/log(2)/2)-1; print (v > 14 ? 14 : v) }}')
 
-        echo "Genome length: $genome_length" | tee {log}
-        echo "genomeSAindexNbases: $recommended_value" | tee -a {log}
+        echo "Genome length: $genome_length" | tee {log:q}
+        echo "genomeSAindexNbases: $recommended_value" | tee -a {log:q}
 
         STAR --runThreadN {threads} \
             --runMode genomeGenerate \
-            --genomeDir {output.genome_dir} \
-            --genomeFastaFiles {input.fasta} \
+            --genomeDir {output.genome_dir:q} \
+            --genomeFastaFiles {input.fasta:q} \
             --genomeSAindexNbases $recommended_value \
-            --sjdbGTFfile {input.gtf} \
-            --outTmpDir {output.genome_dir}/tmp 2>&1 | tee -a {log}
+            --sjdbGTFfile {input.gtf:q} \
+            --outTmpDir {output.genome_dir:q}/tmp 2>&1 | tee -a {log:q}
 
-        rm -rf {output.genome_dir}/tmp
+        rm -rf {output.genome_dir:q}/tmp
         """
 
 
@@ -118,9 +118,9 @@ if SPIKEIN:
             "Concatenating FASTA: {wildcards.primary} + {wildcards.spikein}"
         shell:
             """
-            sed 's/^>/>{wildcards.spikein}_/' {input.spikein} > {output.fasta}.spikein_tmp 2>&1 | tee {log}
-            cat {input.primary} {output.fasta}.spikein_tmp > {output.fasta} 2>&1 | tee -a {log}
-            rm -f {output.fasta}.spikein_tmp
+            sed 's/^>/>{wildcards.spikein}_/' {input.spikein:q} > {output.fasta:q}.spikein_tmp 2>&1 | tee {log:q}
+            cat {input.primary:q} {output.fasta:q}.spikein_tmp > {output.fasta:q} 2>&1 | tee -a {log:q}
+            rm -f {output.fasta:q}.spikein_tmp
             """
 
 
@@ -142,9 +142,9 @@ if SPIKEIN:
             "Concatenating GTF: {wildcards.primary} + {wildcards.spikein}"
         shell:
             """
-            sed -E '/^(#|$)/!s/^/{wildcards.spikein}_/' {input.spikein} > {output.gtf}.spikein_tmp 2>&1 | tee {log}
-            cat {input.primary} {output.gtf}.spikein_tmp > {output.gtf} 2>&1 | tee -a {log}
-            rm -f {output.gtf}.spikein_tmp
+            sed -E '/^(#|$)/!s/^/{wildcards.spikein}_/' {input.spikein:q} > {output.gtf:q}.spikein_tmp 2>&1 | tee {log:q}
+            cat {input.primary:q} {output.gtf:q}.spikein_tmp > {output.gtf:q} 2>&1 | tee -a {log:q}
+            rm -f {output.gtf:q}.spikein_tmp
             """
 
 
@@ -166,7 +166,7 @@ if SPIKEIN:
             "Indexing composite FASTA with samtools faidx for {wildcards.primary}_{wildcards.spikein}"
         shell:
             """
-            samtools faidx -@ {threads} {input.fasta} 2>&1 | tee {log}
+            samtools faidx -@ {threads} {input.fasta:q} 2>&1 | tee {log:q}
             """
 
 
@@ -191,8 +191,8 @@ if SPIKEIN:
         shell:
             """
             bowtie2-build --threads {threads} \
-                {input.fasta} \
-                {params.prefix} 2>&1 | tee {log}
+                {input.fasta:q} \
+                {params.prefix:q} 2>&1 | tee {log:q}
             """
 
 
@@ -215,21 +215,21 @@ if SPIKEIN:
             "Building STAR index for composite {wildcards.primary}_{wildcards.spikein}"
         shell:
             """
-            mkdir -p {output.genome_dir}
+            mkdir -p {output.genome_dir:q}
 
-            genome_length=$(awk '/^>/ {{next}} {{sum+=length($0)}} END {{print sum}}' {input.fasta})
+            genome_length=$(awk '/^>/ {{next}} {{sum+=length($0)}} END {{print sum}}' {input.fasta:q})
             recommended_value=$(awk -v gl="$genome_length" 'BEGIN {{ v=int(log(gl)/log(2)/2)-1; print (v > 14 ? 14 : v) }}')
 
-            echo "Genome length: $genome_length" | tee {log}
-            echo "genomeSAindexNbases: $recommended_value" | tee -a {log}
+            echo "Genome length: $genome_length" | tee {log:q}
+            echo "genomeSAindexNbases: $recommended_value" | tee -a {log:q}
 
             STAR --runThreadN {threads} \
                 --runMode genomeGenerate \
-                --genomeDir {output.genome_dir} \
-                --genomeFastaFiles {input.fasta} \
+                --genomeDir {output.genome_dir:q} \
+                --genomeFastaFiles {input.fasta:q} \
                 --genomeSAindexNbases $recommended_value \
-                --sjdbGTFfile {input.gtf} \
-                --outTmpDir {output.genome_dir}/tmp 2>&1 | tee -a {log}
+                --sjdbGTFfile {input.gtf:q} \
+                --outTmpDir {output.genome_dir:q}/tmp 2>&1 | tee -a {log:q}
 
-            rm -rf {output.genome_dir}/tmp
+            rm -rf {output.genome_dir:q}/tmp
             """

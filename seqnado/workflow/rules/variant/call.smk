@@ -17,9 +17,9 @@ rule bcftools_call_snp:
     benchmark: OUTPUT_DIR + "/.benchmark/variant/{sample}.tsv",
     message: "Calling variants for sample {wildcards.sample} using bcftools"
     shell: """
-    bcftools mpileup --threads {threads} -Ou -f {params.fasta} {input.bam} | bcftools call --threads {threads} -mv -Oz -o {output.vcf} > {log} 2>&1 &&
+    bcftools mpileup --threads {threads} -Ou -f {params.fasta:q} {input.bam} | bcftools call --threads {threads} -mv -Oz -o {output.vcf} > {log} 2>&1 &&
     tabix -f {output.vcf} > {output.idx} &&
-    bcftools stats -F {params.fasta} -s - {output.vcf} > {output.stats}
+    bcftools stats -F {params.fasta:q} -s - {output.vcf} > {output.stats}
     """
 
 

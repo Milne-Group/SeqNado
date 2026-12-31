@@ -9,8 +9,11 @@ from typing import List, Optional
 
 from loguru import logger
 from snakemake.cli import args_to_api, parse_args
+from snakemake.settings.types import DeploymentMethod
 
+from seqnado.config.configs import UserFriendlyError
 from seqnado.utils import get_preset_profiles, resolve_profile_path
+from seqnado.workflow.helpers.paths import has_whitespace
 
 
 class SnakemakeCommandBuilder:
@@ -303,7 +306,36 @@ class SnakemakeCommandBuilder:
 
         try:
             parser, args = parse_args(argv)
+            _set_apptainer_prefix(args, resolved_cwd)
             success = args_to_api(args, parser)
         except SystemExit as e:
             return e.code if isinstance(e.code, int) else 1
         return 0 if success else 1
+
+
+def _set_apptainer_prefix(args, cwd: str) -> None:
+    """
+    Keep Apptainer images out of a directory whose path contains spaces.
+
+    Snakemake does not quote the image path in its `apptainer exec` command, and
+    by default stores images in `<working directory>/.snakemake/singularity`.
+    A prefix from the command line, profile or APPTAINER_CACHEDIR takes priority.
+    """
+    directory = str(Path(cwd, args.directory or "").resolve())
+    prefix = args.apptainer_prefix or os.environ.get("APPTAINER_CACHEDIR")
+    if not has_whitespace(prefix or directory):
+        return
+    if not (
+        args.use_apptainer
+        or DeploymentMethod.APPTAINER in args.software_deployment_method
+    ):
+        return
+
+    fallback = Path.home() / ".cache" / "seqnado" / "apptainer"
+    if prefix or has_whitespace(fallback):
+        raise UserFriendlyError(
+            f"Apptainer images cannot be stored in a path with spaces: '{prefix or directory}'\n"
+            "Set APPTAINER_CACHEDIR to a directory without spaces."
+        )
+    logger.info(f"Path has spaces: storing Apptainer images in {fallback}")
+    args.apptainer_prefix = str(fallback)

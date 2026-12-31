@@ -41,7 +41,7 @@ rule align_mcc_reads_to_genome:
     shell: """
     bowtie2 \
         -p {threads} \
-        -x {params.index} \
+        -x {params.index:q} \
         -U {input.fq1} \
         {params.rg} \
         {params.options} \
@@ -68,7 +68,7 @@ rule align_unmapped_reads_to_genome:
     benchmark: OUTPUT_DIR + "/.benchmark/aligned/unmapped_to_genome/{sample}.tsv",
     message: "Aligning unmapped MCC reads to genome for sample {wildcards.sample}",
     shell: """
-    samtools view -b -f 4 {input.bam} | bowtie2 -p {threads} -x {params.index} -b - --very-sensitive-local 2>> {log} |
+    samtools view -b -f 4 {input.bam} | bowtie2 -p {threads} -x {params.index:q} -b - --very-sensitive-local 2>> {log} |
     samtools view -bS - > {output.bam} &&
     samtools sort -@ {threads} {params.sort_options} -o {output.bam}_sorted {output.bam} &&
     mv {output.bam}_sorted {output.bam} &&

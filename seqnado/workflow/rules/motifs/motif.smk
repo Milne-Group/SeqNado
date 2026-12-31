@@ -15,7 +15,7 @@ rule get_fasta:
     benchmark: OUTPUT_DIR + "/.benchmark/motifs/meme/{method}/fasta/{sample}.tsv",
     message: "Extracting FASTA sequences for peaks of sample {wildcards.sample}",
     shell: """
-    bedtools getfasta -fullHeader -fi {params.genome} -bed {input.peaks} -fo {output.fasta}
+    bedtools getfasta -fullHeader -fi {params.genome:q} -bed {input.peaks} -fo {output.fasta}
     """
 
 
@@ -38,9 +38,9 @@ rule motif_meme_chip:
     message: "Running MEME-ChIP motif analysis for sample {wildcards.sample}"
     shell: """
     if [ -s {input.fasta} ] && grep -q "^>" {input.fasta}; then
-        CMD="meme-chip -meme-p {threads} -oc {params.meme_dir}"
-        [ -n "{params.meme_chip_db}" ] && CMD="$CMD -db {params.meme_chip_db}"
-        $CMD{params.meme_chip_params} {input.fasta} > {log} 2>&1
+        CMD=(meme-chip -meme-p {threads} -oc {params.meme_dir})
+        [ -n "{params.meme_chip_db}" ] && CMD+=(-db {params.meme_chip_db:q})
+        "${{CMD[@]}}"{params.meme_chip_params} {input.fasta} > {log} 2>&1
     else
         echo "No sequences found in {input.fasta}. Skipping MEME-ChIP analysis." > {log}
         mkdir -p {params.meme_dir}
@@ -72,9 +72,9 @@ rule motif_homer:
         mkdir -p {params.preparsed_dir}
         TMPDIR=$(mktemp -d)
         trap "rm -rf $TMPDIR" EXIT
-        CMD="findMotifsGenome.pl {input.peaks} {params.genome} {params.homer_dir} -preparsedDir {params.preparsed_dir}"
-        [ -n "{params.known_db}" ] && CMD="$CMD -mknown {params.known_db}"
-        TMPDIR=$TMPDIR $CMD{params.homer_params} > {log} 2>&1
+        CMD=(findMotifsGenome.pl {input.peaks} {params.genome:q} {params.homer_dir} -preparsedDir {params.preparsed_dir})
+        [ -n "{params.known_db}" ] && CMD+=(-mknown {params.known_db:q})
+        TMPDIR=$TMPDIR "${{CMD[@]}}"{params.homer_params} > {log} 2>&1
     else
         echo "No peaks found in {input.peaks}. Skipping HOMER analysis." > {log}
         mkdir -p {params.homer_dir}

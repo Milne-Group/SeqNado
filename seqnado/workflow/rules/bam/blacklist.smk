@@ -24,7 +24,7 @@ if CONFIG.qc.remove_blacklist:
         shell: f"""
         echo "Removing blacklisted regions with bedtools" > {{log}} 2>&1 &&
         before=$(samtools view -c {{params.count_flags}} {{input.bam}}) &&
-        bedtools intersect -v -b {{params.blacklist}} -a {{input.bam}} > {{output.bam}} 2>> {{log}} &&
+        bedtools intersect -v -b {{params.blacklist:q}} -a {{input.bam}} > {{output.bam}} 2>> {{log}} &&
         samtools index -b {{output.bam}} -o {{output.bai}} >> {{log}} 2>&1 &&
         after=$(samtools view -c {{params.count_flags}} {{output.bam}}) &&
         {emit_read_logs("Blacklist", "{wildcards.sample}", "{params.read_log}")}

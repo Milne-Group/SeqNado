@@ -12,7 +12,7 @@ rule viewpoints_to_fasta:
     benchmark: OUTPUT_DIR + "/.benchmark/bed_to_fasta/viewpoints.tsv",
     message: "Converting viewpoints BED to FASTA",
     shell: """
-    bedtools getfasta -fi {input.genome} -bed {input.bed} -fo {output.fasta} -name 2> {log} &&
+    bedtools getfasta -fi {input.genome:q} -bed {input.bed:q} -fo {output.fasta} -name 2> {log} &&
     cat {output.fasta} | sed -E 's/:+/-/g' > {output.fasta}.tmp &&
     mv {output.fasta}.tmp {output.fasta}
     """
@@ -43,7 +43,7 @@ rule exclusion_regions:
     benchmark: OUTPUT_DIR + "/.benchmark/exclusion_regions.tsv",
     message: "Creating exclusion regions BED file",
     shell: """
-    bedtools slop -i {input.bed} -g {params.genome}  -b {params.exclusion_zone} > {output.bed}
+    bedtools slop -i {input.bed:q} -g {params.genome:q}  -b {params.exclusion_zone} > {output.bed}
     """
 
 

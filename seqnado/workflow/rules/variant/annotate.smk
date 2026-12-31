@@ -19,7 +19,7 @@ rule bcftools_annotate:
     benchmark: OUTPUT_DIR + "/.benchmark/variant/{sample}_anno.tsv",
     message: "Annotating VCF for sample {wildcards.sample}"
     shell: """
-    bcftools annotate --threads {threads} -c ID -a {params.db} -Oz -o {output.vcf} {input.vcf} 2> {log} &&
+    bcftools annotate --threads {threads} -c ID -a {params.db:q} -Oz -o {output.vcf} {input.vcf} 2> {log} &&
     tabix -f {output.vcf} > {output.idx}
     """
 

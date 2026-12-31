@@ -399,12 +399,13 @@ rule call_peaks_seacr:
         awk '$1 != "chrM"' {input.treatment} > {output.noM}
         workdir=$(mktemp -d "$(dirname {output.peaks})/.seacr_tmp.$(basename "{params.prefix}").XXXXXX") &&
         trap 'rm -rf "$workdir"' EXIT &&
-        treatment=$(realpath {output.noM}) &&
+        ln -s "$(realpath {output.noM})" "$workdir/treatment.bedGraph" &&
         prefix=$(realpath {params.prefix}) &&
         log_file=$(realpath {log}) &&
         (
             cd "$workdir" &&
-            SEACR_1.3.sh "$treatment" {params.threshold} {params.norm} {params.stringency} "$prefix" > "$log_file" 2>&1 || touch "$prefix".{params.stringency}.bed
+            {{ SEACR_1.3.sh treatment.bedGraph {params.threshold} {params.norm} {params.stringency} seacr > "$log_file" 2>&1 || touch seacr.{params.stringency}.bed; }} &&
+            mv seacr.{params.stringency}.bed "$prefix".{params.stringency}.bed
         ) &&
         mv {params.prefix}.{params.stringency}.bed {output.seacr}
         cut -f 1-3 {output.seacr} > {output.peaks}

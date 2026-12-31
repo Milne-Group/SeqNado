@@ -24,7 +24,7 @@ rule multiomics_heatmap_matrix:
     --smartLabels \
     --missingDataAsZero \
     -S {params.bigwigs} \
-    -R {params.gtf} \
+    -R {params.gtf:q} \
     -o {output.matrix} >> {log} 2>&1
     """
 

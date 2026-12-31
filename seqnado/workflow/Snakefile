@@ -14,6 +14,11 @@ from seqnado.inputs import (
 from seqnado.outputs import SeqnadoOutputFactory, SeqnadoOutputFiles
 from seqnado.utils import remove_unwanted_run_files
 from seqnado.workflow.helpers.common import names_to_constraint
+from seqnado.workflow.helpers.paths import (
+    check_fastq_screen_config,
+    check_output_dir,
+    check_qualimap_annotation,
+)
 from seqnado.workflow.helpers.read_logs import emit_read_logs, read_log_shared_path
 from seqnado import containers as CONTAINERS
 
@@ -33,6 +38,16 @@ ASSAY = CONFIG.assay
 INPUT_FILES = get_sample_collection(assay=ASSAY, path=CONFIG.metadata, config=CONFIG)
 OUTPUT_DIR = config.get("output_dir", f"seqnado_output/{ASSAY.clean_name}")
 PROJECT_NAME = CONFIG.project.name
+
+check_output_dir(OUTPUT_DIR)
+if ASSAY == Assay.RNA:
+    check_qualimap_annotation(CONFIG.genome.gtf)
+if (
+    CONFIG.qc.run_fastq_screen
+    and CONFIG.third_party_tools
+    and CONFIG.third_party_tools.fastq_screen
+):
+    check_fastq_screen_config(CONFIG.third_party_tools.fastq_screen.config)
 
 ################################
 # Define Sample Groupings

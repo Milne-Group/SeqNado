@@ -94,6 +94,6 @@ if CONFIG.third_party_tools.homer is not None:
             group=names_to_constraint(SAMPLE_GROUPINGS.get_grouping('consensus').group_names),
         shell:
             """
-            makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes} -url INSERT_URL -webdir {params.outdir} {params.options} > {log} 2>&1 &&
+            makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes:q} -url INSERT_URL -webdir {params.outdir} {params.options} > {log} 2>&1 &&
             mv {params.temp_bw} {output.homer_bigwig}
             """

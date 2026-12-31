@@ -26,7 +26,7 @@ rule align_crispr_paired:
     benchmark: OUTPUT_DIR + "/.benchmark/align/{sample}.tsv",
     message: "Aligning CRISPR sample {wildcards.sample} using Bowtie2 (paired-end)",
     shell: """
-    bowtie2 -p {threads} -x {params.index} -1 {input.fq1} -2 {input.fq2} {params.options} 2> {log} |
+    bowtie2 -p {threads} -x {params.index:q} -1 {input.fq1} -2 {input.fq2} {params.options} 2> {log} |
     samtools view -bS - > {output.bam_unsorted} &&
     samtools sort -@ {threads} {params.sort_options} {output.bam_unsorted} -o {output.bam}
     """
@@ -51,7 +51,7 @@ rule align_crispr_single:
     benchmark: OUTPUT_DIR + "/.benchmark/align/{sample}.tsv",
     message: "Aligning CRISPR sample {wildcards.sample} using Bowtie2 (single-end)",
     shell: """
-    bowtie2 -p {threads} -x {params.index} -U {input.fq} {params.options} 2> {log} |
+    bowtie2 -p {threads} -x {params.index:q} -U {input.fq} {params.options} 2> {log} |
     samtools view -bS - > {output.bam_unsorted} &&
     samtools sort -@ {threads} {params.sort_options} {output.bam_unsorted} -o {output.bam}
     """

@@ -35,7 +35,7 @@ if CONFIG.third_party_tools.homer is not None:
             "Making bigWig with HOMER for sample {wildcards.sample}"
         shell:
             """
-        makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes} -url INSERT_URL -webdir {params.outdir} {params.options} > {log} 2>&1 &&
+        makeBigWig.pl {input.homer_tag_directory} {params.genome_name} -chromSizes {params.genome_chrom_sizes:q} -url INSERT_URL -webdir {params.outdir} {params.options} > {log} 2>&1 &&
         mv {params.outdir}/{wildcards.sample}.ucsc.bigWig {output.homer_bigwig}
         """
 
@@ -181,6 +181,6 @@ rule fragment_bedgraph:
     bedtools bamtobed -bedpe -i {output.sort} > {output.bed} 2>&1 | tee -a {output.bed_log}
     awk '$1==$4 && $6-$2 < 1000' {output.bed} > {output.fragments}.temp 2>&1 | tee -a {log}
     awk 'BEGIN {{OFS="\t"}} {{print $1, $2, $6}}' {output.fragments}.temp | sort -k1,1 -k2,2n -k3,3n > {output.fragments} 2>&1 | tee -a {log}
-    bedtools genomecov -bg -i {output.fragments} -g {params.chromosome_sizes} > {output.bdg} 2>&1 | tee -a {log}
+    bedtools genomecov -bg -i {output.fragments} -g {params.chromosome_sizes:q} > {output.bdg} 2>&1 | tee -a {log}
     rm -f {output.fragments}.temp
     """

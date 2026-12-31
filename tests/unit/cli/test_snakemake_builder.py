@@ -181,6 +181,12 @@ class TestSnakemakeCommandBuilder:
 class TestSnakemakeCommandBuilderRun:
     """Tests for SnakemakeCommandBuilder.run(), mocking Snakemake's own entrypoint."""
 
+    @pytest.fixture(autouse=True)
+    def _skip_apptainer_prefix(self):
+        """parse_args is mocked here, so there are no parsed args to inspect."""
+        with patch("seqnado.cli.snakemake_builder._set_apptainer_prefix"):
+            yield
+
     def test_run_success_returns_zero(self, tmp_path):
         snakefile = tmp_path / "Snakefile"
         snakefile.touch()

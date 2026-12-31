@@ -58,8 +58,8 @@ rule index_genes_bed:
     message: "Indexing genes file for plotting"
     shell:
         """
-        if [ -s {input.genes} ]; then
-            sort -k1,1 -k2,2n {input.genes} | bgzip > {output.bed_gz}
+        if [ -s {input.genes:q} ]; then
+            sort -k1,1 -k2,2n {input.genes:q} | bgzip > {output.bed_gz}
             tabix -p bed {output.bed_gz}
         else
             touch {output.bed_gz}

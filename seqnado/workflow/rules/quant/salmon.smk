@@ -22,7 +22,7 @@ rule salmon_counts_paired:
     benchmark: OUTPUT_DIR + "/.benchmark/readcounts/salmon/salmon_{sample}.tsv",
     message: "Running Salmon to quantify reads for sample {wildcards.sample}"
     shell: """
-    salmon quant -i {params.index} {params.options} -1 {input.fq1} -2 {input.fq2} -p {threads} -o {output.out_dir}
+    salmon quant -i {params.index:q} {params.options} -1 {input.fq1} -2 {input.fq2} -p {threads} -o {output.out_dir}
     """
 
 
@@ -44,7 +44,7 @@ rule salmon_counts_single:
     benchmark: OUTPUT_DIR + "/.benchmark/readcounts/salmon/salmon_{sample}.tsv",
     message: "Running Salmon to quantify reads for sample {wildcards.sample}"
     shell: """
-    salmon quant -i {params.index} {params.options} -r {input.fq} -p {threads} -o {output.out_dir}
+    salmon quant -i {params.index:q} {params.options} -r {input.fq} -p {threads} -o {output.out_dir}
     """
 
 

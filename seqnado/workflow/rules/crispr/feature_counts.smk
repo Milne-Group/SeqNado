@@ -19,7 +19,7 @@ rule feature_counts:
     message: "Counting features using featureCounts",
     shell: """
     featureCounts \
-    -a {input.annotation} \
+    -a {input.annotation:q} \
     -F {params.annotation_format} \
     -T {threads} \
     {params.options} \

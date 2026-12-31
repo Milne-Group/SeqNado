@@ -61,7 +61,7 @@ rule mageck_count:
         mageck count \
         --fastq {params.fastq_1} \
         --fastq-2 {params.fastq_2} \
-        -l {params.sgrna_library} \
+        -l {params.sgrna_library:q} \
         -n {params.output_prefix} \
         --sample-label {params.sample_labels} \
         --norm-method {params.norm_method} \
@@ -72,7 +72,7 @@ rule mageck_count:
     else
         mageck count \
         --fastq {params.fastq_single} \
-        -l {params.sgrna_library} \
+        -l {params.sgrna_library:q} \
         -n {params.output_prefix} \
         --sample-label {params.sample_labels} \
         --norm-method {params.norm_method} \

@@ -105,12 +105,13 @@ rule call_peaks_seacr_consensus:
     mkdir -p $(dirname {output.peaks}) &&
     workdir=$(mktemp -d "$(dirname {output.peaks})/.seacr_tmp.{wildcards.group}.XXXXXX") &&
     trap 'rm -rf "$workdir"' EXIT &&
-    treatment=$(realpath {input.treatment}) &&
+    ln -s "$(realpath {input.treatment})" "$workdir/treatment.bigWig" &&
     basename=$(realpath {params.basename}) &&
     log_file=$(realpath {log}) &&
     if ! (
         cd "$workdir" &&
-        SEACR_1.3.sh "$treatment" {params.threshold} {params.normalization} {params.stringency} "$basename" > "$log_file" 2>&1
+        SEACR_1.3.sh treatment.bigWig {params.threshold} {params.normalization} {params.stringency} seacr > "$log_file" 2>&1 &&
+        mv seacr.{params.stringency}.bed "$basename".{params.stringency}.bed
     ); then
         touch {output.peaks}
     else
