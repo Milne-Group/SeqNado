@@ -58,7 +58,15 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # Builds and publishes any rule image whose version is not in the registry yet.
+  containers:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build_containers.yml
+
   check-pins:
+    needs: containers
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
