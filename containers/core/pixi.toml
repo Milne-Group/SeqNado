@@ -1,0 +1,86 @@
+# Image seqnado-core. Versions come from baseline-packages.txt where the package
+# exists for both platforms.
+[workspace]
+name = "seqnado-core"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+# Python used by Snakemake `script:` rules; must satisfy `requires-python`.
+python = "==3.11.14"
+perl = "==5.32.1"
+# Not called by a rule: seacr, qualimap and picard depend on it. 4.4.3 does not
+# solve with htslib 1.21 on linux-aarch64.
+r-base = "==4.4.2"
+
+# >>> synced from pyproject.toml (generate_environments.py)
+click = "<=8.5.1"
+cookiecutter = "<=2.7.1"
+numpy = ">=2,<=2.4.6"
+pandas = ">=2,<3.0.0"
+pandera = "<=0.32.1"
+pexpect = "<=4.9.0"
+pip = "*"
+pulp = "<=3.3.2"
+pybtex = "*"
+pydantic = "==2.13.4"
+pyyaml = "<=6.0.3"
+rich = "<=15.0.0"
+seaborn = "<=0.13.2"
+snakemake-wrapper-utils = "<=0.9.0"
+snakemake-minimal = ">=9.12.0,<=9.27.2"
+typer = "<=0.27.0"
+python-wget = "<=3.2"
+# <<< synced from pyproject.toml
+
+# Python modules imported by the workflow scripts
+loguru = "*"
+matplotlib-base = "==3.10.7"
+pyranges = "==0.1.4"
+pysam = "*"
+pybigwig = "==0.3.24"
+trackhub = "==1.0"
+
+# Command line tools
+# methyldackel 0.6.1 for linux-aarch64 needs htslib <1.22, which holds htslib,
+# samtools and bcftools at 1.21 (baseline: 1.22).
+bcftools = "==1.21"
+bedtools = "==2.31.1"
+bowtie2 = "==2.5.4"
+cooler = "==0.10.4"
+curl = "==8.16.0"
+cutadapt = "==5.1"
+deeptools = "==3.5.6"
+fastq-screen = "==0.16.0"
+fastqc = "==0.12.1"
+flash2 = "==2.2.00"
+homer = "==5.1"
+htslib = "==1.21"
+methyldackel = "==0.6.1"
+minimap2 = "==2.30"
+multiqc = "==1.31"
+picard = "==3.4.0"
+pigz = "==2.8"
+qualimap = "==2.3"
+salmon = "==1.10.3"
+samtools = "==1.21"
+seacr = "==1.3"
+star = "==2.7.11b"
+subread = "==2.1.1"
+trim-galore = "==0.6.10"
+ucsc-bedgraphtobigwig = "==482"
+ucsc-bedtobigbed = "==482"
+ucsc-bigbedtobed = "==482"
+ucsc-fetchchromsizes = "==482"
+wget = "==1.21.4"
+
+[pypi-dependencies]
+# >>> synced PyPI packages from pyproject.toml (generate_environments.py)
+tracknado = ">=0.3.2,<1.0.0"
+# <<< synced PyPI packages from pyproject.toml
+
+# tracknado pins exact versions of these. Its pillow pin needs a newer libdeflate
+# than htslib 1.21 allows, and bioconda's tracknado recipe pins neither.
+[pypi-options.dependency-overrides]
+loguru = "*"
+pillow = "*"

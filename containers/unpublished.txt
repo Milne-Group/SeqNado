@@ -1,0 +1,13 @@
+# Images that have never been published to GHCR.
+#
+# GHCR answers "denied" both for a package that does not exist and for a private
+# one, so CI only treats "denied" as "not published" for the names listed here.
+# After the first publication, make the package public and remove its line.
+seqnado-core
+seqnado-r
+seqnado-lanceotron
+seqnado-macs2
+seqnado-macs3
+seqnado-mageck
+seqnado-meme
+seqnado-sra-tools

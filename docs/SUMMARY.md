@@ -27,4 +27,5 @@
 * Help
     * [Troubleshooting](troubleshooting.md)
     * [HPC Clusters](cluster_config.md)
+    * [Container Images](containers.md)
     * [FAQ](faq.md)

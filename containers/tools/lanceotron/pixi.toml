@@ -1,0 +1,19 @@
+[workspace]
+name = "seqnado-lanceotron"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+# Versions follow the published seqnado_ml_cpu image
+# (sha256:065f77bba773f15130aef1c30f020b5fdadbfd58decd7dbbf92c81ef2fe4857c),
+# which had TensorFlow 2.19.0, Keras 3.10.0, NumPy 2.0.1 and SciPy 1.15.3.
+[dependencies]
+lanceotron = "==1.2.7"
+python = "3.12.*"
+# CPU build on both architectures.
+tensorflow = { version = "2.19.*", build = "cpu_*" }
+keras = "==3.10.0"
+h5py = "==3.14.0"
+numpy = "2.0.*"
+pandas = "==2.3.1"
+scipy = "==1.15.2"
+scikit-learn = "==1.7.0"

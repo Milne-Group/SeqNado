@@ -13,9 +13,12 @@ Generated files:
     - environment.yml (full pipeline with bioinformatics tools)
     - environment_minimal.yml (minimal dev environment)
     - testing.yml (testing environment)
-    - containers/pipeline/environment_pipeline.yml (updated with core deps)
+    - containers/core/pixi.toml (only the blocks synced from pyproject.toml)
+
+Files are only written when their content changes.
 """
 
+import io
 import re
 import sys
 from pathlib import Path
@@ -206,115 +209,77 @@ def generate_testing_yml(core_deps: List[str], py_req: str, output_path: Path):
     print(f"✓ Generated {output_path}")
 
 
-def update_pipeline_environment_yml(
-    core_deps: List[str], py_req: str, output_path: Path
-):
-    """
-    Update containers/pipeline/environment_pipeline.yml with core deps.
-    Preserves existing bioinformatics and R/Bioconductor packages.
-    """
+# pyproject.toml name -> conda package, where the two differ. `wget` is the
+# Python module; the conda package called `wget` is GNU wget. `snakemake-minimal`
+# is Snakemake without the dependencies of its report and remote features.
+CORE_CONDA_NAMES = {"snakemake": "snakemake-minimal", "wget": "python-wget"}
 
+CORE_CONDA_MARKERS = (
+    "# >>> synced from pyproject.toml (generate_environments.py)",
+    "# <<< synced from pyproject.toml",
+)
+CORE_PYPI_MARKERS = (
+    "# >>> synced PyPI packages from pyproject.toml (generate_environments.py)",
+    "# <<< synced PyPI packages from pyproject.toml",
+)
+
+
+def _toml_dependency(dep: str) -> str:
+    """Format a requirement such as ``numpy>=2,<3`` as a pixi.toml entry."""
+    match = re.fullmatch(r"\s*([A-Za-z0-9._-]+)\s*([<>=!~].*)?", dep)
+    if match is None:
+        raise ValueError(f"Cannot convert dependency to pixi.toml: {dep!r}")
+    name, spec = match.group(1).lower(), (match.group(2) or "*").replace(" ", "")
+    return f'{CORE_CONDA_NAMES.get(name, name)} = "{spec}"'
+
+
+def _replace_block(text: str, markers: Tuple[str, str], lines: List[str]) -> str:
+    """Replace the lines between a pair of marker comments."""
+    begin, end = markers
+    head, found_begin, rest = text.partition(begin + "\n")
+    _, found_end, tail = rest.partition(end)
+    if not (found_begin and found_end):
+        raise ValueError(f"Missing marker comments: {begin!r} ... {end!r}")
+    body = "".join(f"{line}\n" for line in lines)
+    return head + found_begin + body + found_end + tail
+
+
+def update_core_pixi_toml(core_deps: List[str], py_req: str, output_path: Path):
+    """
+    Sync the Python pins into containers/core/pixi.toml.
+
+    Only the marked blocks change. The Python version itself is set by hand in
+    that file, because the image holds it at one minor version within `py_req`.
+    """
     conda_deps, pip_deps = separate_conda_and_pip(core_deps)
 
-    # Restrict Python range for containers
-    py_spec = f"python{py_req},<3.13"
+    text = output_path.read_text()
+    text = _replace_block(
+        text, CORE_CONDA_MARKERS, [_toml_dependency(d) for d in conda_deps]
+    )
+    text = _replace_block(
+        text, CORE_PYPI_MARKERS, [_toml_dependency(d) for d in pip_deps]
+    )
 
-    env_data = {
-        "name": "base",
-        "channels": ["conda-forge", "bioconda", "defaults"],
-        "dependencies": [
-            "# Python and core dependencies (synced from pyproject.toml)",
-            py_spec,
-        ]
-        + conda_deps
-        + [
-            "pip",
-            "",
-            "# Bioinformatics tools",
-            "bcftools",
-            "bedtools",
-            "bowtie2",
-            "cooler",
-            "deeptools",
-            "fastq-screen",
-            "fastqc",
-            "fastqsplitter",
-            "flash",
-            "homer",
-            "macs2",
-            "macs3",
-            "minimap2",
-            "multiqc",
-            "picard",
-            "pyranges",
-            "qualimap",
-            "salmon",
-            "samtools>1.7",
-            "seacr",
-            "star=2.7.11b",
-            "subread",
-            "trackhub",
-            "trim-galore",
-            "ucsc-bedgraphtobigwig",
-            "ucsc-bedtobigbed",
-            "ucsc-bigbedtobed",
-            "ucsc-fetchchromsizes",
-            "methyldackel=0.6.1",
-            "",
-            "# Bioconductor packages",
-            "bioconductor-annotationdbi",
-            "bioconductor-chipseeker",
-            "bioconductor-clusterprofiler",
-            "bioconductor-complexheatmap",
-            "bioconductor-deseq2",
-            "bioconductor-edaseq",
-            "bioconductor-edger",
-            "bioconductor-fgsea",
-            "bioconductor-genomeinfodb",
-            "bioconductor-genomicalignments",
-            "bioconductor-genomicfeatures",
-            "bioconductor-genomicranges",
-            "bioconductor-goseq",
-            "bioconductor-org.hs.eg.db",
-            "bioconductor-org.mm.eg.db",
-            "bioconductor-pcaexplorer",
-            "bioconductor-qvalue",
-            "bioconductor-rgreat",
-            "bioconductor-rtracklayer",
-            "bioconductor-ruvseq",
-            "",
-            "# R packages",
-            "r-base",
-            "r-circlize",
-            "r-dt",
-            "r-ggrepel",
-            "r-knitr",
-            "r-msigdbr",
-            "r-rcolorbrewer",
-            "r-rjson",
-            "r-tidyverse",
-            "r-yaml",
-            "",
-            "# Additional utilities",
-            "curl",
-            "git",
-            "wget",
-        ],
-    }
+    if _write_if_changed(output_path, text):
+        print(f"✓ Updated {output_path} (now run: pixi lock for that image)")
+    else:
+        print(f"✓ {output_path} is up to date")
 
-    if pip_deps:
-        env_data["dependencies"].append({"pip": pip_deps})
 
-    _write_yaml(output_path, env_data)
-    print(f"✓ Generated {output_path}")
+def _write_if_changed(path: Path, content: str) -> bool:
+    """Write `content` to `path` unless it already holds it."""
+    if path.exists() and path.read_text() == content:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    return True
 
 
 def _write_yaml(path: Path, data: dict):
     """Write YAML file with custom formatting for conda compatibility."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(path, "w") as f:
-        # Custom YAML dump for better formatting
+    # Custom YAML dump for better formatting
+    with io.StringIO() as f:
         f.write("# Environment file auto-generated from pyproject.toml\n")
         f.write(
             "# Do not edit manually - run: python .github/scripts/generate_environments.py\n\n"
@@ -343,6 +308,8 @@ def _write_yaml(path: Path, data: dict):
                     for pip_pkg in dep["pip"]:
                         f.write(f"      - {pip_pkg}\n")
 
+        _write_if_changed(path, f.getvalue())
+
 
 def main():
     """Generate all environment files."""
@@ -361,15 +328,13 @@ def main():
         core_deps, py_req, repo_root / "environment_minimal.yml"
     )
     generate_testing_yml(core_deps, py_req, repo_root / "testing.yml")
-    update_pipeline_environment_yml(
-        core_deps, py_req, repo_root / "containers/pipeline/environment_pipeline.yml"
-    )
+    update_core_pixi_toml(core_deps, py_req, repo_root / "containers/core/pixi.toml")
 
     print("\n✓ All environment files generated successfully!")
     print("\nNext steps:")
     print("  1. Review the generated files")
     print(
-        "  2. Commit: git add environment*.yml containers/pipeline/environment_pipeline.yml"
+        "  2. Commit: git add environment*.yml testing.yml containers/core/pixi.toml"
     )
     print("  3. Update only pyproject.toml in the future - re-run this script")
 

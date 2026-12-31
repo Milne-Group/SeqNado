@@ -10,3 +10,16 @@ updates:
    directory: "/"
    schedule:
      interval: weekly
+ - package-ecosystem: "github-actions"
+   directory: "/"
+   schedule:
+     interval: weekly
+ # Base images only. Dependabot does not bump VERSION: run
+ # `python containers/update.py <image> --base main` on its pull request.
+ - package-ecosystem: "docker"
+   directories:
+     - "/containers/core"
+     - "/containers/r"
+     - "/containers/tools"
+   schedule:
+     interval: weekly

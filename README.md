@@ -10,7 +10,7 @@
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/pipeline/seqnado.png" alt="SeqNado logo" />
+  <img src="https://raw.githubusercontent.com/Milne-Group/SeqNado/main/containers/core/seqnado.png" alt="SeqNado logo" />
 </p>
 
 *A Snakemake-based bioinformatics toolkit for analyzing sequencing data from ATAC-seq, ChIP-seq, CUT&Tag, RNA-seq, SNP analysis, Methylation, CRISPR screens, and Micro-Capture-C experiments.*

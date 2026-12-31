@@ -1,0 +1,8 @@
+[workspace]
+name = "seqnado-meme"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "linux-aarch64"]
+
+[dependencies]
+meme = "==5.5.9"
+python = "3.12.*"
