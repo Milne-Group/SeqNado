@@ -80,7 +80,7 @@ rule bam_split:
     benchmark: OUTPUT_DIR + "/.benchmark/bam_split/{sample}.tsv",
     message: "Splitting BAM into reference and spike-in for sample {wildcards.sample} by contig name",
     shell: f"""
-        bash {{params.script}} --bam {{input.bam}} --ref-regex {{params.ref_regex:q}} --exo-regex {{params.exo_regex:q}} --ref-out {{output.ref_bam}} --exo-out {{output.exo_bam}} --threads {{threads}} --label {{wildcards.sample}} --log {{log}} &&
+        bash {{params.script:q}} --bam {{input.bam}} --ref-regex {{params.ref_regex:q}} --exo-regex {{params.exo_regex:q}} --ref-out {{output.ref_bam}} --exo-out {{output.exo_bam}} --threads {{threads}} --label {{wildcards.sample}} --log {{log}} &&
         before=$(samtools view -c {{params.count_flags}} {{input.bam}}) &&
         after=$(samtools view -c {{params.count_flags}} {{output.ref_bam}}) &&
         spikein=$(samtools view -c {{params.count_flags}} {{output.exo_bam}}) &&

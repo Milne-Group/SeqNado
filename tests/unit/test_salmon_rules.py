@@ -39,7 +39,7 @@ def test_salmon_rule_uses_salmon_index(rule):
 
 def test_salmon_rules_pass_index_to_salmon_quant():
     for rule in SALMON_RULES:
-        assert "salmon quant -i {params.index}" in _rule_body(rule)
+        assert "salmon quant -i {params.index:q}" in _rule_body(rule)
 
 
 def test_get_salmon_index_returns_configured_index():

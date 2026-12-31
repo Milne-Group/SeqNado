@@ -33,7 +33,7 @@ checkpoint methylation_bam_splits:
     benchmark: OUTPUT_DIR + "/.benchmark/methylation_bam_splits/{sample}_{genome}.tsv"
     message: "Splitting BAM for sample {wildcards.sample} into genome {wildcards.genome}"
     shell: """
-        bash {params.script} --bam {input.bam} --ref-regex {params.ref_regex:q} --exo-regex {params.exo_regex:q} {params.out_flag} {output.bam} --on-empty-ref error --on-empty-exo warn --index --label {wildcards.sample}_{wildcards.genome} --log {log}
+        bash {params.script:q} --bam {input.bam} --ref-regex {params.ref_regex:q} --exo-regex {params.exo_regex:q} {params.out_flag} {output.bam} --on-empty-ref error --on-empty-exo warn --index --label {wildcards.sample}_{wildcards.genome} --log {log}
         """
 
 
@@ -54,7 +54,7 @@ rule methyldackel_bias:
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/methyldackel/bias/{sample}_{genome}.tsv"
     message: "Running MethylDackel bias for sample {wildcards.sample} and genome {wildcards.genome}"
     shell: """
-    MethylDackel mbias -@ {threads} --txt {params.fasta} {input.bam} {params.prefix} > {output.bias} 2> {log}
+    MethylDackel mbias -@ {threads} --txt {params.fasta:q} {input.bam} {params.prefix} > {output.bias} 2> {log}
     """
 
 
@@ -92,7 +92,7 @@ rule methyldackel_extract:
     benchmark: OUTPUT_DIR + "/.benchmark/methylation/methyldackel/{sample}_{genome}.tsv"
     message: "Running MethylDackel extract for sample {wildcards.sample} and genome {wildcards.genome}"
     shell: """
-    MethylDackel extract -@ {threads} {params.options} -o {params.prefix} {params.fasta} {input.bam} > {log} 2>&1
+    MethylDackel extract -@ {threads} {params.options} -o {params.prefix} {params.fasta:q} {input.bam} > {log} 2>&1
     """
 
 
@@ -130,7 +130,7 @@ rule bigwigs_meth_taps:
     message: "Converting to bigWig for sample {wildcards.sample} and genome {wildcards.genome}"
     shell: """
     awk -v OFS="\t" '{{print $1, $2, $3, $4}}' {input.bdg} > {output.bdg} 2> {log}
-    bedGraphToBigWig {output.bdg} {params.chrom_sizes} {output.bigwig} > {log} 2>&1
+    bedGraphToBigWig {output.bdg} {params.chrom_sizes:q} {output.bigwig} > {log} 2>&1
     """
 
 rule bigwigs_meth_wgbs:
@@ -150,5 +150,5 @@ rule bigwigs_meth_wgbs:
     message: "Converting to bigWig for sample {wildcards.sample} and genome {wildcards.genome}"
     shell: """
     awk -v OFS="\t" '{{print $1, $2, $3, $4}}' {input.bdg} > {output.bdg} 2> {log}
-    bedGraphToBigWig {output.bdg} {params.chrom_sizes} {output.bigwig} > {log} 2>&1
+    bedGraphToBigWig {output.bdg} {params.chrom_sizes:q} {output.bigwig} > {log} 2>&1
     """

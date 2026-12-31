@@ -32,9 +32,9 @@ rule geo_prefetch:
         CONTAINERS.SRA_TOOLS
     shell:
         """
-        exec &> {log}
+        exec &> {log:q}
         echo "Downloading {wildcards.srr}"
-        prefetch {wildcards.srr} --max-size 50G -O {params.outdir}
+        prefetch {wildcards.srr} --max-size 50G -O {params.outdir:q}
         echo "Done prefetching {wildcards.srr}"
         """
 
@@ -70,15 +70,15 @@ rule geo_fastq_dump_paired:
         CONTAINERS.SRA_TOOLS
     shell:
         """
-        exec &> {log}
+        exec &> {log:q}
 
         echo "Extracting FASTQ files from {params.srr}"
-        fasterq-dump {input.sra} --split-3 --skip-technical --outdir {params.outdir} -e {threads}
+        fasterq-dump {input.sra:q} --split-3 --skip-technical --outdir {params.outdir:q} -e {threads}
 
         echo "Found split paired-end files"
-        mv {params.outdir}/{params.srr}_1.fastq {output.r1}
-        mv {params.outdir}/{params.srr}_2.fastq {output.r2}
-        rm -f {params.outdir}/{params.srr}.fastq
+        mv {params.outdir:q}/{params.srr}_1.fastq {output.r1:q}
+        mv {params.outdir:q}/{params.srr}_2.fastq {output.r2:q}
+        rm -f {params.outdir:q}/{params.srr}.fastq
 
         echo "Done extracting {wildcards.sample_name}"
         """
@@ -114,13 +114,13 @@ rule geo_fastq_dump_single:
         CONTAINERS.SRA_TOOLS
     shell:
         """
-        exec &> {log}
+        exec &> {log:q}
 
         echo "Extracting FASTQ files from {params.srr}"
-        fasterq-dump {input.sra} --skip-technical --outdir {params.outdir} -e {threads}
+        fasterq-dump {input.sra:q} --skip-technical --outdir {params.outdir:q} -e {threads}
 
         echo "Renaming file"
-        mv {params.outdir}/{params.srr}.fastq {output.r1}
+        mv {params.outdir:q}/{params.srr}.fastq {output.r1:q}
 
         echo "Done extracting {wildcards.sample_name}"
         """
@@ -142,11 +142,11 @@ rule geo_compress_fastq_files:
         OUT_DIR + "/.benchmark/geo_compress/{filename}.benchmark.tsv"
     shell:
         """
-        exec &> {log}
+        exec &> {log:q}
         if command -v pigz >/dev/null 2>&1; then
-            pigz -p {threads} {input}
+            pigz -p {threads} {input:q}
         else
-            gzip -f {input}
+            gzip -f {input:q}
         fi
         """
 
@@ -179,8 +179,8 @@ rule geo_download_all:
         OUT_DIR + "/.benchmark/geo_download_all.benchmark.tsv"
     shell:
         """
-        touch {output}
-        echo "GEO download complete." > {log}
+        touch {output:q}
+        echo "GEO download complete." > {log:q}
         """
 
 ruleorder: geo_fastq_dump_paired > geo_fastq_dump_single

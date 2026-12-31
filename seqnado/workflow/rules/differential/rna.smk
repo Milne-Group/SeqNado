@@ -53,7 +53,7 @@ rule deseq2_report_rnaseq:
     shell:
         """
     input_file=$(realpath "{input.qmd}")
-    base_dir=$(dirname $input_file)
+    base_dir=$(dirname "$input_file")
     cd "$base_dir"
     quarto render {input.qmd} --no-cache --output {output.deseq2} --log {log} --execute-params {input.yml}
     """

@@ -27,7 +27,7 @@ rule genomic_bins:
     benchmark: OUTPUT_DIR + "/.benchmark/genomic_bins.tsv",
     message: "Generating genomic bins of size {params.bin_size} from chromosome sizes",
     shell: """
-    cooler makebins {input.chrom_sizes} {params.bin_size} -o {output.bed} > {log} 2>&1
+    cooler makebins {input.chrom_sizes:q} {params.bin_size} -o {output.bed} > {log} 2>&1
     """
 
 
@@ -74,6 +74,6 @@ rule bed_to_bigbed:
     shell:
         """
         sort -k1,1 -k2,2n {input.bed} | grep '#' -v | cut -f 1-4 > {input.bed}.tmp &&
-        bedToBigBed {input.bed}.tmp {params.chrom_sizes} {output.bigbed} 2> {log} &&
+        bedToBigBed {input.bed}.tmp {params.chrom_sizes:q} {output.bigbed} 2> {log} &&
         rm {input.bed}.tmp
         """

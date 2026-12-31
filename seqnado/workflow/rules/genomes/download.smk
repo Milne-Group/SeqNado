@@ -28,20 +28,20 @@ rule download_fasta:
         """
         if [ -n "{params.custom}" ]; then
             case "{params.custom}" in
-                *.gz) zcat "{params.custom}" > {output.fasta} 2> {log} ;;
-                *) cp "{params.custom}" {output.fasta} 2> {log} ;;
+                *.gz) zcat "{params.custom}" > {output.fasta:q} 2> {log:q} ;;
+                *) cp "{params.custom}" {output.fasta:q} 2> {log:q} ;;
             esac
         else
-            if ! wget --no-hsts -q {params.url} -O {params.gz} 2> {log}; then
+            if ! wget --no-hsts -q {params.url} -O {params.gz:q} 2> {log:q}; then
                 {{
                     echo "ERROR: FASTA for genome '{wildcards.genome}' not found on UCSC.";
                     echo "  Tried: {params.url}";
                     echo "  If '{wildcards.genome}' is not a UCSC assembly, rerun with --fasta /path/to/your.fa (and --gtf if you need a STAR index).";
-                }} | tee -a {log} >&2
-                rm -f {params.gz}
+                }} | tee -a {log:q} >&2
+                rm -f {params.gz:q}
                 exit 1
             fi
-            gunzip {params.gz} 2>&1 | tee -a {log}
+            gunzip {params.gz:q} 2>&1 | tee -a {log:q}
         fi
         """
 
@@ -72,15 +72,15 @@ rule download_chrom_sizes:
     shell:
         """
         if [ "{params.is_custom}" = "True" ]; then
-            cut -f1,2 {input.fai} > {output.chrom_sizes} 2> {log}
+            cut -f1,2 {input.fai:q} > {output.chrom_sizes:q} 2> {log:q}
         else
-            if ! wget --no-hsts -q {params.url} -O {output.chrom_sizes} 2> {log}; then
+            if ! wget --no-hsts -q {params.url} -O {output.chrom_sizes:q} 2> {log:q}; then
                 {{
                     echo "ERROR: Chromosome sizes for genome '{wildcards.genome}' not found on UCSC.";
                     echo "  Tried: {params.url}";
                     echo "  If '{wildcards.genome}' is not a UCSC assembly, rerun with --fasta /path/to/your.fa (chrom.sizes is then derived automatically).";
-                }} | tee -a {log} >&2
-                rm -f {output.chrom_sizes}
+                }} | tee -a {log:q} >&2
+                rm -f {output.chrom_sizes:q}
                 exit 1
             fi
         fi
@@ -109,20 +109,20 @@ rule download_gtf:
         """
         if [ -n "{params.custom}" ]; then
             case "{params.custom}" in
-                *.gz) zcat "{params.custom}" > {output.gtf} 2> {log} ;;
-                *) cp "{params.custom}" {output.gtf} 2> {log} ;;
+                *.gz) zcat "{params.custom}" > {output.gtf:q} 2> {log:q} ;;
+                *) cp "{params.custom}" {output.gtf:q} 2> {log:q} ;;
             esac
         else
-            if ! wget --no-hsts -q {params.url} -O {params.gz} 2> {log}; then
+            if ! wget --no-hsts -q {params.url} -O {params.gz:q} 2> {log:q}; then
                 {{
                     echo "ERROR: GTF for genome '{wildcards.genome}' not found on UCSC.";
                     echo "  Tried: {params.url}";
                     echo "  If '{wildcards.genome}' is not a UCSC assembly, rerun with --gtf /path/to/your.gtf (only needed if you want a STAR index).";
-                }} | tee -a {log} >&2
-                rm -f {params.gz}
+                }} | tee -a {log:q} >&2
+                rm -f {params.gz:q}
                 exit 1
             fi
-            gunzip {params.gz} 2>&1 | tee -a {log}
+            gunzip {params.gz:q} 2>&1 | tee -a {log:q}
         fi
         """
 
@@ -145,9 +145,9 @@ rule download_blacklist:
         "Downloading blacklist for {wildcards.genome}"
     shell:
         """
-        wget --no-hsts -q {params.url} -O {output.blacklist} 2>{log} || {{
-            echo "No blacklist available for {wildcards.genome}, creating empty placeholder" >> {log}
-            rm -f {output.blacklist}
-            touch {output.blacklist}
+        wget --no-hsts -q {params.url} -O {output.blacklist:q} 2>{log:q} || {{
+            echo "No blacklist available for {wildcards.genome}, creating empty placeholder" >> {log:q}
+            rm -f {output.blacklist:q}
+            touch {output.blacklist:q}
         }}
         """

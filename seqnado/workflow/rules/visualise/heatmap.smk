@@ -50,7 +50,7 @@ if ASSAY == Assay.METH:
         benchmark: OUTPUT_DIR + "/.benchmark/heatmap/methyldackel/" + DataScalingTechnique.PER_SAMPLE.value + "/matrix.tsv"
         message: "Computing methylation heatmap matrix from bigWig files"
         shell: """
-        computeMatrix scale-regions -p {threads} {params.options} --smartLabels --missingDataAsZero -S {input.bigwigs} -R {params.gtf} -o {output.matrix} >> {log} 2>&1
+        computeMatrix scale-regions -p {threads} {params.options} --smartLabels --missingDataAsZero -S {input.bigwigs} -R {params.gtf:q} -o {output.matrix} >> {log} 2>&1
         """
 
     rule heatmap_methyldackel_per_sample_plot:
@@ -116,7 +116,7 @@ rule heatmap_deeptools_per_sample_matrix:
     benchmark: OUTPUT_DIR + "/.benchmark/heatmap/deeptools/" + DataScalingTechnique.PER_SAMPLE.value + "/matrix.tsv",
     message: "Computing deeptools per_sample heatmap matrix from bigWig files"
     shell: """
-    computeMatrix scale-regions -p {threads} {params.options} --smartLabels --missingDataAsZero -S {input.bigwigs} -R {params.gtf} -o {output.matrix} >> {log} 2>&1
+    computeMatrix scale-regions -p {threads} {params.options} --smartLabels --missingDataAsZero -S {input.bigwigs} -R {params.gtf:q} -o {output.matrix} >> {log} 2>&1
     """
 
 

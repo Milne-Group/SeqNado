@@ -29,7 +29,7 @@ rule align_paired:
     message: "Aligning reads for sample {wildcards.sample} using STAR",
     shell: f"""
     STAR \
-    --genomeDir {{params.index}} \
+    --genomeDir {{params.index:q}} \
     --readFilesIn {{input.fq1}} {{input.fq2}} \
     --readFilesCommand zcat \
     --outSAMtype BAM SortedByCoordinate \
@@ -67,7 +67,7 @@ rule align_single:
     message: "Aligning reads for sample {wildcards.sample} using STAR",
     shell: f"""
     STAR \
-    --genomeDir {{params.index}} \
+    --genomeDir {{params.index:q}} \
     --readFilesIn {{input.fq1}} \
     --readFilesCommand zcat \
     --outSAMtype BAM SortedByCoordinate \
