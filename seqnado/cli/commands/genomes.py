@@ -13,6 +13,7 @@ from typing import List, Optional
 import typer
 from loguru import logger
 
+from seqnado.cli import docker_launcher
 from seqnado.cli.snakemake_builder import SnakemakeCommandBuilder
 from seqnado.cli.utils import (
     _configure_logging,
@@ -153,6 +154,7 @@ def edit_genomes(
 
 @app.command(
     name="build",
+    cls=docker_launcher.LauncherCommand,
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
 def build_genomes(
@@ -231,8 +233,16 @@ def build_genomes(
 
     require_snakemake()
 
+    # As typed (it may go through a symlink) for the launcher's mounts
+    outdir_as_given = Path(os.path.abspath(Path(outdir).expanduser()))
     outdir = Path(outdir).expanduser().resolve()
     outdir.mkdir(parents=True, exist_ok=True)
+
+    # Without Apptainer/Singularity (macOS), --preset ld runs in the launcher
+    # image, which needs to write the indices and the genome config
+    docker_launcher.dispatch_to_launcher(
+        ctx, preset, profile, writable=[outdir_as_given], write_config=True
+    )
 
     os.environ["SCALE_RESOURCES"] = str(scale_resources)
 

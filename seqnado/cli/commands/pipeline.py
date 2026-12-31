@@ -10,6 +10,7 @@ from typing import List, Optional
 import typer
 from loguru import logger
 
+from seqnado.cli import docker_launcher
 from seqnado.cli.app_instance import app
 from seqnado.cli.autocomplete import assay_autocomplete
 from seqnado.cli.snakemake_builder import SnakemakeCommandBuilder
@@ -158,6 +159,7 @@ def _run_multiomics_pipeline(
 
 
 @app.command(
+    cls=docker_launcher.LauncherCommand,
     help="Run the data processing pipeline for ASSAY (Snakemake under the hood). Any additional arguments are passed to Snakemake (e.g., `seqnado pipeline rna -n` for dry-run, `--unlock`, etc.).",
     context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
 )
@@ -281,6 +283,9 @@ def pipeline(
                     link.unlink(missing_ok=True)
         else:
             logger.info("clean_symlinks requested but no assay specified; skipping.")
+
+    # Without Apptainer/Singularity (macOS), --preset ld runs in the launcher image
+    docker_launcher.dispatch_to_launcher(ctx, preset, profile)
 
     pkg_root_trav = _pkg_traversable("seqnado")
 

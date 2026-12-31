@@ -1,5 +1,9 @@
 name: Publish to PyPI
 
+# Builds the wheel once and publishes it twice: inside the macOS launcher image
+# (ghcr.io/milne-group/seqnado:<version>) and then on PyPI. PyPI comes last, so
+# that an installed release can always pull its launcher.
+
 on:
   release:
     types: [published]
@@ -7,30 +11,162 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/milne-group/seqnado
+
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-    - name: Set up Python
-      uses: actions/setup-python@v3
-      with:
-        python-version: '3.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install build
+      - name: Build package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
 
-    - name: Build package
-      run: python -m build
+      - name: Read the wheel version and compare it with the release tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          wheels=(dist/*.whl)
+          test "${#wheels[@]}" -eq 1
+          version=$(unzip -p "${wheels[0]}" '*.dist-info/METADATA' | sed -n 's/^Version: //p' | head -n 1)
+          if [ "$version" != "${RELEASE_TAG#v}" ]; then
+            echo "::error::The wheel is version '$version', which does not match the release tag"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-    - name: Publish package
-      uses: pypa/gh-action-pypi-publish@v1.14.3
-      with:
-        user: __token__
-        password: ${{ secrets.PYPI_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Builds and publishes any rule image whose version is not in the registry yet.
+  containers:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build_containers.yml
+
+  check-pins:
+    needs: containers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check the image pins and their platforms
+        run: python3 .github/scripts/check_container_pins.py
+
+  launcher:
+    needs: [build, check-pins]
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Build the launcher image from the release wheel
+        run: |
+          mkdir launcher-wheel
+          cp dist/*.whl launcher-wheel/
+          docker build -f containers/seqnado/Dockerfile \
+            --build-context wheel=launcher-wheel \
+            --provenance=false \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.version="$VERSION" \
+            -t "$IMAGE:$VERSION-$ARCH" .
+
+      - name: Check the versions in the image
+        run: |
+          reported=$(docker run --rm "$IMAGE:$VERSION-$ARCH" --version 2>&1)
+          echo "$reported"
+          grep -qF "SeqNado version $VERSION" <<< "$reported"
+          docker run --rm --entrypoint apptainer "$IMAGE:$VERSION-$ARCH" --version
+
+      - name: Push the platform image
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION-$ARCH"
+
+  publish-launcher:
+    needs: [build, launcher]
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Publish the multi-arch tag
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$VERSION" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+
+      # Without credentials, as users pull it: a new GHCR package is private
+      # until its visibility is changed in the package settings.
+      - name: Verify the published tag
+        run: |
+          docker logout ghcr.io
+          platforms=$(docker buildx imagetools inspect --raw "$IMAGE:$VERSION" \
+            | jq -r '.manifests[].platform | "\(.os)/\(.architecture)"')
+          echo "$platforms"
+          grep -qx linux/amd64 <<< "$platforms"
+          grep -qx linux/arm64 <<< "$platforms"
+          reported=$(docker run --rm --pull always "$IMAGE:$VERSION" --version 2>&1)
+          grep -qF "SeqNado version $VERSION" <<< "$reported"
+
+  pypi:
+    needs: publish-launcher
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish package
+        uses: pypa/gh-action-pypi-publish@v1.14.3
+        with:
+          user: __token__
+          password: ${{ secrets.PYPI_TOKEN }}

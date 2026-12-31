@@ -21,13 +21,35 @@ Presets control where and how jobs are executed. Pick the one that matches your 
 | `le`   | `local_environment`    | Local execution, no containers (default) |
 | `ls`   | `local_singularity`    | Local execution with Apptainer/Singularity |
 | `lc`   | `local_conda`          | Local execution, no containers; tools must be in your active Conda environment |
-| `ld`   | `local_docker`         | Local execution with Conda + Docker |
+| `ld`   | `local_docker`         | Local execution with Apptainer/Singularity; without them, inside the Docker [launcher](#running-on-macos) |
 | `ss`   | `slurm_singularity`    | SLURM cluster with Apptainer |
 | `t`    | Test                   | For testing and development |
 
 !!! tip
     **Not sure which to pick?** Use `le` if you're running on your own machine or a login node. Use `ss` if you're on an HPC cluster with SLURM. See the [HPC Clusters](cluster_config.md) guide for cluster setup.
 
+
+#### Running on macOS
+
+```bash
+seqnado pipeline rna --preset ld --cores 4
+```
+
+When neither `apptainer` nor `singularity` is on your `PATH`, this command starts the SeqNado launcher image with Docker and runs the same command inside it. Rules still run in their Apptainer images; Docker only provides the Linux machine. Run it from your project directory.
+
+- **Image.** `ghcr.io/milne-group/seqnado:<version>`, matching your installed SeqNado. Development versions have no published image: build one and name it in `SEQNADO_LAUNCHER_IMAGE` (the command prints how).
+- **Shared files.** The project directory is shared read-write. Read-only, at the same paths: targets of symlinks in the project, paths named in your project config, design file, genome config, FastQ Screen config and `local_docker` profile (the directory holding each file), files named on the command line, and `~/.config/seqnado` (or the one under `SEQNADO_CONFIG`). Linked `seqnado_output` directories and `--directory` are read-write. Your home directory is never shared as a whole, so the project must be a directory below it or elsewhere.
+- **Docker file sharing.** Docker Desktop can only share folders listed under *Settings > Resources > File sharing*.
+- **Paths** containing a comma, colon or double quote are rejected. Spaces can be shared, but the workflow itself does not handle every path with spaces: in a project directory whose path has a space, read trimming fails.
+- **User.** The run uses your user and group IDs. Its home directory and the Apptainer cache are kept in the Docker volume `seqnado-launcher-<uid>`; remove it with `docker volume rm` to reclaim space.
+- **Privileges.** The container runs without `--privileged` or extra capabilities, as your user, with `/dev/fuse` and SeqNado's own seccomp profile (`seqnado/data/seccomp/launcher.json`). The profile is Docker's default plus `mount`, `setns`, `umount2` and `unshare`, which Apptainer needs to create user namespaces and to mount images. Everything else Docker blocks by default stays blocked. It has been verified on Apple Silicon Docker Desktop, not on Intel.
+- **Environment.** Your host environment is not passed in, apart from `SEQNADO_CONFIG` and `SEQNADO_MCC_VIEWPOINTS`.
+- **Profiles.** `--profile` replaces the preset, so it does not use the launcher.
+
+`seqnado genomes build --preset ld` uses the launcher in the same way. It can also write to the output directory (`--outdir`, default `./genome_build`, created if missing), wherever it is apart from your home directory itself, anything above it and system directories, and to `~/.config/seqnado`, where the new genome is added to `genome_config.json`. Local `--fasta` and `--gtf` files are read-only, and UCSC downloads use the container's network. Run it from a directory below your home directory, not from the home directory itself.
+
+!!! warning
+    The launcher image is built for Intel and Apple Silicon, but several of the containers used by the rules are published for Intel (`linux/amd64`) only. Complete pipeline runs on Apple Silicon have not been verified.
 
 #### Editing Presets for your Cluster/Machine
 

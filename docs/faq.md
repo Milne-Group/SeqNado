@@ -11,6 +11,12 @@ This error occurs when the pipeline is run without a config file present in the 
 Follow the [Configuration Guide](configuration.md) instructions to create a config file.
 
 
+## macOS
+
+### Can I run SeqNado on a Mac?
+
+The pipeline needs Linux containers. Install Docker Desktop and use `seqnado pipeline <assay> --preset ld` (and `seqnado genomes build --preset ld` for indices); SeqNado then runs Apptainer inside Docker. See [Running on macOS](pipeline.md#running-on-macos), including the limits on Apple Silicon.
+
 ## Singularity configuration
 
 ### Workflow Error

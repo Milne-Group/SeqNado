@@ -66,7 +66,7 @@ SeqNado/
 1. **Project config** (`seqnado config <assay>`) — YAML per project; tool selection, feature flags, output options. Validated via Pydantic models in `seqnado/config/`.
 2. **Genome config** (`seqnado genomes`) — reference genomes, alignment indices, annotation files stored in `~/.config/seqnado/`.
 3. **Execution profiles** (`~/.config/snakemake/profile_*/`) — presets, named by the initials of the profile directory:
-   - `le` local, `ls` local+Singularity, `lc` local+Conda, `ld` local+Docker
+   - `le` local, `ls` local+Singularity, `lc` local+Conda, `ld` Apptainer, inside Docker when Apptainer is absent
    - `ss` SLURM HPC, `a` AWS Batch, `t` test
 
 ### Pydantic config hierarchy
@@ -118,16 +118,16 @@ Markers: `unit`, `integration`, `pipeline`, `snakemake`, `slow`, `requires_data`
 
 ### Running pipeline tests on macOS (no Apptainer)
 
-`requires_apptainer`-marked tests (e.g. `test_pipeline`) auto-skip when neither Apptainer/Singularity nor the Docker fallback below is available — see `tests/conftest.py`. Apptainer/Singularity don't run natively on macOS, but a Docker-backed fallback exists for exactly this case:
+`requires_apptainer`-marked tests (e.g. `test_pipeline`) auto-skip when neither Apptainer/Singularity nor Docker with `--preset ld` is available (see `tests/conftest.py`). Apptainer doesn't run on macOS, so `seqnado pipeline` and `seqnado genomes build` with `--preset ld` re-run themselves in the launcher image (`containers/seqnado/Dockerfile`, dispatch and mounts in `seqnado/cli/docker_launcher.py`), and the tests go through that same entry point:
 
 ```bash
 uv run pytest tests/pipeline/test_pipelines.py::test_pipeline \
   --run-pipeline --preset ld --assays chip --cores 2 -vv -s
 ```
 
-Requires Docker Desktop (or another local Docker daemon) running. On first use, the `docker_image` fixture builds `seqnado-devcontainer:test` from `.devcontainer/Dockerfile` (Ubuntu + real Apptainer, forced to `linux/amd64` — slow under emulation on Apple Silicon, cached afterwards). Each `seqnado` CLI call in the test is then run via `docker run --privileged --platform linux/amd64 ...`, so Apptainer still executes the pipeline containers — Docker is just the delivery mechanism for a Linux host that has Apptainer, not a replacement container runtime. This fallback only activates when `--preset ld` is passed and Apptainer isn't found locally; it is test-only and does not apply to real `seqnado pipeline --preset ld` runs (that profile is currently apptainer-only, see below).
+Requires Docker Desktop (or another local Docker daemon) running. The `docker_image` fixture builds a wheel of the checkout into `seqnado:test`; set `SEQNADO_LAUNCHER_IMAGE` to test an existing image instead. `seqnado pipeline` and `seqnado genomes build` share the dispatch (`LauncherCommand` and `dispatch_to_launcher`); the genome-build test needs `--run-genome-tests` as well. Several rule images are amd64 only (`.github/scripts/check_container_pins.py`), and pipeline runs on Apple Silicon have not been verified.
 
-Note: the `ld` profile (`seqnado/workflow/envs/profiles/profile_local_docker/`) used by actual `seqnado pipeline` runs is currently byte-identical to `ls` (Apptainer-only) despite docs describing it as Docker-based — Snakemake in this environment has no native Docker executor. Don't rely on `--preset ld` for a real (non-test) Docker-based run.
+The `ld` profile (`seqnado/workflow/envs/profiles/profile_local_docker/`) is the same as `ls` (Apptainer): Docker is only used to provide the Linux host that Apptainer runs on. The launcher needs `--device /dev/fuse`, the seccomp profile in `seqnado/data/seccomp/` (Docker's default plus `mount`, `setns`, `umount2`, `unshare`; see its NOTICE.md) and, in the image, Apptainer's underlay mode (Docker Desktop fails with `exec ... invalid argument` on an overlay over a FUSE-mounted SIF).
 
 ## Installation
 
