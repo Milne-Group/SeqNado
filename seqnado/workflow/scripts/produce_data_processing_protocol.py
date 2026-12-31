@@ -6,7 +6,6 @@ and detecting which tools and processing steps were actually used.
 
 import logging
 import re
-import shutil
 import subprocess
 from pathlib import Path
 from typing import Any, Optional
@@ -136,8 +135,7 @@ TOOL_VERSIONS = {
     "macs2": ("macs2 --version", r"(\d[\d\.]+)$", "2.2.9"),
     "methyldackel": ("MethylDackel --version", r"(\d+\.\d+\.\d+)", "0.6.1"),
     "bcftools": ("bcftools --version", r"bcftools (\d+\.\d+)", "1.17"),
-    # bamnado has no local binary in this container - see DEDICATED_CONTAINERS,
-    # its version is queried from its own dedicated container instead.
+    # bamnado, mccnado, mcc_peaks, mageck and meme: see DEDICATED_TOOLS.
     "bamnado": ("bamnado --version", r"(\d+\.\d+\.\d+)", "0.9.0"),
     "homer": (
         # Try multiple locations where HOMER config might be found
@@ -153,95 +151,41 @@ TOOL_VERSIONS = {
     "cooler": ("cooler --version", r"(\d+\.\d+\.\d+)", "0.10.4"),
     "samtools": ("samtools --version", r"samtools (\d+\.\d+)", "1.22"),
     "salmon": ("salmon --version", r"salmon (\d+\.\d+\.\d+)", "1.10.0"),
-    "mageck": ("mageck --version", r"(\d+\.\d+\.\d+)", "0.5.9"),
+    "mageck": ("mageck --version", r"(\d+(?:\.\d+)+)", "0.5.9.5"),
     "meme": ("meme-chip --version", r"(\d+\.\d+\.\d+)", "5.5.9"),
-    # mccnado also has no local binary here - see DEDICATED_CONTAINERS.
-    "mccnado": ("mccnado --version", r"(\d+\.\d+\.\d+)", "0.1.5"),
+    "mccnado": ("mccnado --version", r"(\d+\.\d+\.\d+)", "0.1.6"),
+    "mcc_peaks": (
+        "python -c 'import importlib.metadata as m; print(m.version(\"mcc-peaks\"))'",
+        r"(\d+\.\d+\.\d+)",
+        "0.2.0",
+    ),
     "flash": ("flash --version", r"v(\d+\.\d+\.\d+)", "1.2.11"),
     "bedtools": ("bedtools --version", r"bedtools v(\d+\.\d+\.\d+)", "2.31.0"),
     "quantnado": ("quantnado --version", r"(\d+\.\d+\.\d+)", "0.4.9"),
 }
 
-# Tools that ship their own independently-versioned container, which every
-# workflow rule using them already runs in via its own `container:` directive
-# (rather than the general pipeline container this script runs in). Their
-# version must be queried from that same container - anything installed
-# locally into the pipeline container (or hardcoded here) can silently drift
-# out of sync with what the rules actually ran.
-DEDICATED_CONTAINERS: dict[str, str] = dict(snakemake.params.dedicated_containers)
+# Tools whose rules run in their own dedicated container. This script runs inside
+# the pipeline container, where those tools (and apptainer) are not available, so
+# their version output is recorded by the tool_version_* rules and read from here.
+DEDICATED_VERSION_FILES: dict[str, str] = dict(snakemake.params.dedicated_version_files)
+DEDICATED_TOOLS = {"bamnado", "mccnado", "mcc_peaks", "mageck", "meme"}
 
 
-def get_apptainer_command() -> Optional[str]:
-    """Return 'apptainer' or 'singularity', whichever is on PATH, else None."""
-    for candidate in ("apptainer", "singularity"):
-        if shutil.which(candidate):
-            return candidate
-    return None
+def read_recorded_version(tool: str, pattern: str, fallback: str) -> str:
+    """Parse the version a tool reported from inside its dedicated container."""
+    version_file = DEDICATED_VERSION_FILES.get(tool)
+    output = ""
+    if version_file and Path(version_file).exists():
+        output = Path(version_file).read_text().strip()
 
-
-def capture_version_in_container(
-    tool: str,
-    cmd: str,
-    pattern: str,
-    container_uri: str,
-    fallback: str,
-) -> str:
-    """Get a tool's version by running it inside its own dedicated container.
-
-    Used for tools (bamnado, mccnado, quantnado - see DEDICATED_CONTAINERS)
-    that aren't installed in the general pipeline container this script runs
-    in. Only falls back to a hardcoded version if apptainer/singularity isn't
-    available or the container can't be queried.
-    """
-    apptainer_cmd = get_apptainer_command()
-    if not apptainer_cmd:
-        logger.warning(
-            "Neither apptainer nor singularity is available; cannot query %s's "
-            "version from %s. Falling back to '%s'.",
-            tool,
-            container_uri,
-            fallback,
-        )
-        return fallback
-
-    full_cmd = f"{apptainer_cmd} exec {container_uri} {cmd}"
-    logger.debug("Running containerized version command: %s", full_cmd)
-    try:
-        output = (
-            subprocess.check_output(
-                full_cmd, shell=True, stderr=subprocess.STDOUT, timeout=120
-            )
-            .decode()
-            .strip()
-        )
-    except subprocess.CalledProcessError as exc:
-        output = exc.output.decode().strip() if exc.output else ""
-    except Exception as exc:
-        logger.warning(
-            "Failed to query %s version from container %s (%s). Falling back to '%s'.",
-            tool,
-            container_uri,
-            exc,
-            fallback,
-        )
-        return fallback
-
-    # Apptainer/Singularity prints "INFO:" banner lines before the real output.
-    lines = [
-        line
-        for line in output.split("\n")
-        if line.strip() and not line.lstrip().startswith("INFO:")
-    ]
-    clean_output = "\n".join(lines) if lines else output
-
-    match = re.search(pattern, clean_output)
+    match = re.search(pattern, output)
     if match:
         return match.group(1)
 
     logger.warning(
-        "Could not parse %s version from container output %r. Falling back to '%s'.",
+        "Could not parse %s version from recorded output %r. Falling back to '%s'.",
         tool,
-        clean_output,
+        output,
         fallback,
     )
     return fallback
@@ -332,10 +276,8 @@ def get_tool_version(tool: str) -> str:
             fallback,
         )
         return fallback
-    if tool in DEDICATED_CONTAINERS:
-        return capture_version_in_container(
-            tool, cmd, pattern, DEDICATED_CONTAINERS[tool], fallback
-        )
+    if tool in DEDICATED_TOOLS:
+        return read_recorded_version(tool, pattern, fallback)
     return capture_version(cmd, pattern, group=1, fallback=fallback, description=tool)
 
 
@@ -1137,7 +1079,14 @@ class MCCSection(ProtocolSection):
             versions["cooler"] = get_tool_version("cooler")
             versions["samtools"] = get_tool_version("samtools")
             versions["bamnado"] = get_tool_version("bamnado")
+            if self._calls_peaks():
+                versions["mcc_peaks"] = get_tool_version("mcc_peaks")
         return versions
+
+    def _calls_peaks(self) -> bool:
+        return bool(self.assay_config.get("call_peaks")) and tool_configured(
+            "lanceotron_mcc"
+        )
 
     def generate_text(self) -> list[str]:
         if self.assay_config is None:
@@ -1187,9 +1136,9 @@ class MCCSection(ProtocolSection):
             f"Cooler files were merged using MCCNado combine-ligation-junction-coolers (v{self.versions.get('mccnado', 'unknown')}) to create a single .mcool file containing all viewpoints for a single sample/group.",
         ]
 
-        if tool_configured("lanceotron_mcc"):
+        if self._calls_peaks():
             lines.append(
-                "Regions of interactions were identified from raw group BigWigs using mcc-peaks (https://github.com/alsmith151/mcc-peaks)."
+                f"Regions of interactions were identified from raw group BigWigs using mcc-peaks (v{self.versions.get('mcc_peaks', 'unknown')}; https://github.com/alsmith151/mcc-peaks)."
             )
 
         return lines
